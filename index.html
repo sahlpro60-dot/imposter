@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Imposter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a0b3b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#1a0b3b;--bg2:#3b1169;--pink:#ff4fa3;--yellow:#ffd23f;--cyan:#37e6e0;--green:#4cf29a;--red:#ff5a5f;--card:rgba(255,255,255,.1);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:'Baloo 2','Segoe UI',system-ui,sans-serif;color:#fff}
+body{background:radial-gradient(circle at 15% 10%,#6a1fb0 0,transparent 45%),radial-gradient(circle at 90% 85%,#c2217f 0,transparent 40%),linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;min-height:100vh;overflow-x:hidden}
+#app{max-width:480px;margin:0 auto;padding:18px 16px 40px;min-height:100vh;display:flex;flex-direction:column;gap:14px}
+h1{font-size:54px;line-height:1;margin:6px 0 0;font-weight:800;text-align:center;background:linear-gradient(90deg,var(--yellow),var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+h2{margin:0;font-size:26px;font-weight:800;text-align:center}
+h3{margin:0 0 8px;font-size:15px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.06em}
+.tag{text-align:center;opacity:.85;font-size:17px;margin-top:-6px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px 16px;backdrop-filter:blur(6px)}
+.btn{display:block;width:100%;border:0;border-radius:20px;padding:15px 18px;font:inherit;font-size:20px;font-weight:800;color:#240a47;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.28);transition:transform .08s,box-shadow .08s;text-align:center}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.btn.yellow{background:linear-gradient(180deg,#ffe272,var(--yellow))}
+.btn.pink{background:linear-gradient(180deg,#ff82c0,var(--pink));color:#fff}
+.btn.cyan{background:linear-gradient(180deg,#7bf3ee,var(--cyan))}
+.btn.green{background:linear-gradient(180deg,#8bffc3,var(--green))}
+.btn.red{background:linear-gradient(180deg,#ff8a8e,var(--red));color:#fff}
+.btn.ghost{background:var(--card);color:#fff;box-shadow:none;border:2px solid var(--line);font-size:17px;padding:11px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:44px;height:44px;border-radius:14px;border:0;font:inherit;font-size:26px;font-weight:800;background:var(--cyan);color:#240a47;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.stepper button:active{transform:translateY(3px);box-shadow:none}
+.stepper b{min-width:34px;text-align:center;font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 13px;border-radius:999px;border:2px solid var(--line);background:rgba(255,255,255,.08);font:inherit;font-weight:700;font-size:15px;color:#fff;cursor:pointer}
+.chip.on{background:var(--yellow);color:#240a47;border-color:var(--yellow)}
+input[type=text],textarea{width:100%;padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:17px;outline:none}
+input[type=text]:focus,textarea:focus{border-color:var(--cyan)}
+textarea{min-height:96px;resize:vertical}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:16px;font-weight:600}
+.sw{width:54px;height:30px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;border:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--green)}.sw.on::after{left:27px}
+.lang{display:flex;gap:6px;justify-content:center}
+.lang .chip{padding:6px 14px}
+.big{font-size:30px;font-weight:800;text-align:center}
+.center{text-align:center}
+.muted{opacity:.75}
+.reveal{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:22px}
+.reveal .word{font-size:44px;font-weight:800;line-height:1.1;color:var(--yellow);word-break:break-word}
+.reveal .imp{font-size:48px;font-weight:800;color:var(--red);text-shadow:0 0 22px rgba(255,90,95,.6)}
+.emoji{font-size:64px;line-height:1}
+.timer{font-size:84px;font-weight:800;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--red);animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbtn{padding:16px 8px;border-radius:18px;border:2px solid var(--line);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:800;font-size:19px;cursor:pointer;word-break:break-word}
+.pbtn:active{background:var(--pink)}
+.bar{height:12px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--pink));border-radius:99px}
+.vrow{display:flex;align-items:center;gap:10px;padding:5px 0;font-weight:700}
+.vrow span.n{width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow span.c{width:24px;text-align:right}
+.tagimp{background:var(--red);border-radius:8px;padding:0 7px;font-size:12px;margin-left:5px}
+.code{font-size:58px;font-weight:800;letter-spacing:.12em;text-align:center;color:var(--yellow);text-shadow:0 4px 0 rgba(0,0,0,.3)}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pl{background:rgba(255,255,255,.1);border-radius:14px;padding:9px 14px;font-weight:700;display:flex;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mic{border:0;border-radius:14px;padding:8px 12px;font:inherit;font-weight:700;background:var(--card);color:#fff;border:2px solid var(--line);cursor:pointer;font-size:15px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#240a47;padding:12px 18px;border-radius:16px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:50;max-width:90%;text-align:center}
+.conf{position:fixed;top:-40px;font-size:28px;animation:fall linear forwards;z-index:40;pointer-events:none}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg);opacity:.9}}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.fade{animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.warn{background:rgba(255,210,63,.15);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:10px 14px;font-size:15px}
+a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+/* ============ WORDS ============ */
+// each item: [English word, English clue, Hindi word, Hindi clue]
+const CATS = {
+  animals:{en:'Animals',hi:'जानवर',icon:'🦁',items:[
+    ['Lion','Mane','शेर','अयाल'],['Elephant','Trunk','हाथी','सूंड'],['Camel','Desert','ऊँट','रेगिस्तान'],
+    ['Penguin','Ice','पेंगुइन','बर्फ़'],['Monkey','Banana','बंदर','केला'],['Peacock','Feathers','मोर','पंख'],
+    ['Snake','Venom','साँप','ज़हर'],['Owl','Night','उल्लू','रात'],['Cow','Milk','गाय','दूध'],['Dolphin','Ocean','डॉल्फ़िन','समुद्र']]},
+  food:{en:'Food',hi:'खाना',icon:'🍕',items:[
+    ['Pizza','Cheese','पिज़्ज़ा','चीज़'],['Samosa','Fried','समोसा','तला हुआ'],['Biryani','Rice','बिरयानी','चावल'],
+    ['Ice cream','Cold','आइसक्रीम','ठंडा'],['Burger','Bun','बर्गर','बन'],['Tea','Cup','चाय','कप'],
+    ['Noodles','Chopsticks','नूडल्स','चॉपस्टिक'],['Cake','Birthday','केक','जन्मदिन'],['Jalebi','Syrup','जलेबी','चाशनी'],['Popcorn','Cinema','पॉपकॉर्न','सिनेमा']]},
+  places:{en:'Places',hi:'जगहें',icon:'🏝️',items:[
+    ['Hospital','Doctor','अस्पताल','डॉक्टर'],['School','Classroom','स्कूल','कक्षा'],['Airport','Flight','हवाई अड्डा','उड़ान'],
+    ['Beach','Sand','समुद्र तट','रेत'],['Library','Silence','पुस्तकालय','शांति'],['Temple','Prayer','मंदिर','प्रार्थना'],
+    ['Market','Bargain','बाज़ार','मोलभाव'],['Cinema hall','Screen','सिनेमा हॉल','पर्दा'],['Zoo','Cage','चिड़ियाघर','पिंजरा'],['Railway station','Platform','रेलवे स्टेशन','प्लेटफ़ॉर्म']]},
+  jobs:{en:'Jobs',hi:'पेशे',icon:'👨‍🍳',items:[
+    ['Teacher','Chalk','शिक्षक','चॉक'],['Doctor','Stethoscope','डॉक्टर','स्टेथोस्कोप'],['Pilot','Cockpit','पायलट','कॉकपिट'],
+    ['Chef','Kitchen','रसोइया','रसोई'],['Farmer','Field','किसान','खेत'],['Police officer','Uniform','पुलिस','वर्दी'],
+    ['Singer','Microphone','गायक','माइक'],['Driver','Steering','ड्राइवर','स्टीयरिंग'],['Tailor','Needle','दर्ज़ी','सुई'],['Barber','Scissors','नाई','कैंची']]},
+  sports:{en:'Sports',hi:'खेल',icon:'⚽',items:[
+    ['Cricket','Bat','क्रिकेट','बल्ला'],['Football','Goal','फुटबॉल','गोल'],['Chess','Board','शतरंज','बिसात'],
+    ['Badminton','Shuttle','बैडमिंटन','शटल'],['Swimming','Pool','तैराकी','पूल'],['Kabaddi','Raid','कबड्डी','रेड'],
+    ['Tennis','Racket','टेनिस','रैकेट'],['Boxing','Gloves','मुक्केबाज़ी','दस्ताने'],['Hockey','Stick','हॉकी','स्टिक'],['Archery','Arrow','तीरंदाज़ी','तीर']]},
+  objects:{en:'Objects',hi:'चीज़ें',icon:'🔑',items:[
+    ['Umbrella','Rain','छाता','बारिश'],['Mirror','Reflection','आईना','प्रतिबिंब'],['Clock','Time','घड़ी','समय'],
+    ['Key','Lock','चाबी','ताला'],['Phone','Call','फ़ोन','कॉल'],['Pillow','Sleep','तकिया','नींद'],
+    ['Candle','Wax','मोमबत्ती','मोम'],['Scissors','Cut','कैंची','काटना'],['Bicycle','Pedal','साइकिल','पैडल'],['Camera','Photo','कैमरा','फ़ोटो']]},
+  nature:{en:'Nature',hi:'प्रकृति',icon:'🌋',items:[
+    ['Rainbow','Colors','इंद्रधनुष','रंग'],['Volcano','Lava','ज्वालामुखी','लावा'],['River','Flow','नदी','बहाव'],
+    ['Moon','Crescent','चाँद','अर्धचंद्र'],['Mountain','Peak','पहाड़','चोटी'],['Desert','Dunes','रेगिस्तान','टीले'],
+    ['Forest','Trees','जंगल','पेड़'],['Waterfall','Cliff','झरना','चट्टान'],['Sun','Heat','सूरज','गर्मी'],['Snow','Winter','बर्फ़बारी','सर्दी']]},
+  fruits:{en:'Fruits & Veg',hi:'फल-सब्ज़ी',icon:'🥭',items:[
+    ['Mango','Summer','आम','गर्मी'],['Banana','Peel','केला','छिलका'],['Watermelon','Seeds','तरबूज़','बीज'],
+    ['Apple','Orchard','सेब','बाग़'],['Grapes','Bunch','अंगूर','गुच्छा'],['Coconut','Shell','नारियल','खोल'],
+    ['Potato','Chips','आलू','चिप्स'],['Onion','Tears','प्याज़','आँसू'],['Tomato','Ketchup','टमाटर','केचप'],['Carrot','Rabbit','गाजर','खरगोश']]}
+};
+
+/* ============ LOGIC (pure, tested) ============ */
+// LOGIC START
+function pick(arr,rnd){return arr[Math.floor(rnd()*arr.length)];}
+function shuffle(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function limits(mode){return mode==='online'?{min:3,max:8}:{min:3,max:12};}
+function maxImps(n){return Math.max(1,Math.floor((n-1)/2));}
+function newRound(n,imps,entry,rnd){
+  const idx=shuffle([...Array(n).keys()],rnd);
+  const impSet=new Set(idx.slice(0,imps));
+  const non=[...Array(n).keys()].filter(i=>!impSet.has(i));
+  return {imps:[...impSet].sort((a,b)=>a-b),first:pick(non,rnd),word:entry.w,clue:entry.c};
+}
+function tally(votes,n,imps){
+  const counts=Array(n).fill(0);
+  votes.forEach(v=>{if(v>=0&&v<n)counts[v]++;});
+  const order=[...Array(n).keys()].sort((a,b)=>counts[b]-counts[a]||a-b);
+  const k=imps.length;
+  const top=order.slice(0,k);
+  const strict=k>=n||counts[order[k-1]]>counts[order[k]];
+  const caught=strict&&top.every(i=>imps.includes(i));
+  return {counts,caught,top,tie:!strict};
+}
+function guessOptions(word,pool,rnd){
+  const others=shuffle(pool.filter(w=>w!==word),rnd).slice(0,3);
+  return shuffle([word,...others],rnd);
+}
+function parseCustom(text){
+  const out=[];
+  String(text||'').split(/\n/).forEach(line=>{
+    line=line.trim(); if(!line)return;
+    const m=line.match(/^(.+?)\s*[-–:,]\s*(.+)$/);
+    if(m)out.push({w:m[1].trim(),c:m[2].trim()});else out.push({w:line,c:'?'});
+  });
+  return out;
+}
+function entriesFor(cat,lang,custom){
+  if(cat==='custom')return parseCustom(custom);
+  const keys=cat==='all'?Object.keys(CATS):[cat];
+  const li=lang==='hi'?2:0,out=[];
+  keys.forEach(k=>CATS[k].items.forEach(it=>out.push({w:it[li],c:it[li+1],cat:k})));
+  return out;
+}
+function outcome(counts,caught,tie,guess){
+  return {decentsWin:caught&&!(guess&&guess.ok)};
+}
+// LOGIC END
+
+/* ============ STRINGS ============ */
+const T={
+en:{
+tag:"Who's bluffing?",offline:'Play Offline',offlineSub:'One phone, pass it around',online:'Play Online',onlineSub:'Room code + voice chat',
+how:'How to play',lang:'Language',sound:'Sound & vibration',
+rules:'Everyone gets the same secret word, except the imposter, who only gets a small clue. Talk about the word without saying it. When the timer ends, vote for who you think the imposter is. Catch them and the decents win. Otherwise the imposter wins!',
+close:'Got it',back:'Back',settings:'Settings',players:'Players',imposters:'Imposters',time:'Discussion time',min:'{n} min',category:'Category',all:'All',custom:'Custom',
+customHelp:'One per line: word - clue',customPh:'Pizza - Cheese\nCricket - Bat',
+hint:'Imposter gets a clue',guessOpt:'Caught imposter can guess the word',playerN:'Player {n}',start:'Start game',
+passTo:'Pass the phone to',tapReveal:'Tap to see your role',youAre:'Your role',impTitle:'IMPOSTER',yourWord:'Your secret word',yourClue:'Your clue',
+clueNote:"Blend in! You don't know the real word.",noClue:"No clue. Bluff your way through!",decentNote:"Describe it, but don't say it!",hide:'Hide & pass',hideLast:'Hide & start',hideOnline:"I'm ready",
+discuss:'Discuss!',firstSpeaker:'{n} speaks first',voteNow:'Vote now',timeUp:"Time's up!",
+voteTitle:'{n}, who is the imposter?',voteOnline:'Who is the imposter?',votePass:'Vote privately, then pass the phone',voteThanks:'Vote locked in!',waitVotes:'Waiting for others to vote…',
+decWin:'Decents win!',impWin:'Imposter wins!',impWere:'Imposter',impWerePl:'Imposters',theWord:'The word was',tie:'Tie! The imposter escapes.',votes:'Votes',
+guessTitle:'Caught! Guess the word',guessSub:'One right guess and the imposter wins.',guessWait:'The imposter is guessing…',guessRight:'The imposter guessed right!',guessWrong:'Wrong guess!',
+again:'Play again',home:'Home',
+roomCode:'Room code',create:'Create room',join:'Join room',enterCode:'Enter room code',yourName:'Your name',needPlayers:'Need at least {n} players',
+waitHost:'Waiting for the host to start…',copy:'Copy code',copied:'Code copied!',micOn:'🎤 Mic on',micOff:'🔇 Muted',voiceNA:'Voice chat is unavailable here. You can still play and talk another way.',
+onlineNA:'Online play needs the hosted or installed version of the game. Use Offline mode here.',connecting:'Connecting…',noRoom:'Room not found',roomFull:'Room is full or already playing',hostLeft:'The host left the game',
+share:'Share this code with your friends',inRoom:'In the room',leave:'Leave',toastCustom:'Add at least 4 custom words',toastName:'Enter your name and room code',playersMax:'Max {n} players',
+waitNext:'Waiting for the host to start the next round…',you:'(you)',hostTag:'host',waitingOthers:'Waiting for others…'},
+hi:{
+tag:'कौन झूठ बोल रहा है?',offline:'ऑफ़लाइन खेलें',offlineSub:'एक फ़ोन, सबके बीच घुमाएँ',online:'ऑनलाइन खेलें',onlineSub:'रूम कोड + वॉइस चैट',
+how:'कैसे खेलें',lang:'भाषा',sound:'आवाज़ और वाइब्रेशन',
+rules:'सबको एक ही गुप्त शब्द मिलता है, सिवाय इम्पोस्टर के, जिसे बस एक छोटा सा इशारा मिलता है। शब्द बोले बिना उसके बारे में बात करो। समय ख़त्म होने पर वोट दो कि इम्पोस्टर कौन है। पकड़ लिया तो बाकी जीते, वरना इम्पोस्टर जीता!',
+close:'समझ गया',back:'वापस',settings:'सेटिंग्स',players:'खिलाड़ी',imposters:'इम्पोस्टर',time:'चर्चा का समय',min:'{n} मिनट',category:'श्रेणी',all:'सभी',custom:'अपने शब्द',
+customHelp:'हर लाइन में एक: शब्द - इशारा',customPh:'पिज़्ज़ा - चीज़\nक्रिकेट - बल्ला',
+hint:'इम्पोस्टर को इशारा मिले',guessOpt:'पकड़ा गया इम्पोस्टर शब्द का अंदाज़ा लगा सकता है',playerN:'खिलाड़ी {n}',start:'खेल शुरू करें',
+passTo:'फ़ोन दीजिए',tapReveal:'अपना रोल देखने के लिए टैप करें',youAre:'आपका रोल',impTitle:'इम्पोस्टर',yourWord:'आपका गुप्त शब्द',yourClue:'आपका इशारा',
+clueNote:'घुल-मिल जाओ! असली शब्द आपको नहीं पता।',noClue:'कोई इशारा नहीं। अंदाज़े से काम चलाओ!',decentNote:'उसके बारे में बताओ, पर शब्द मत बोलो!',hide:'छिपाएँ और आगे दें',hideLast:'छिपाएँ और शुरू करें',hideOnline:'मैं तैयार हूँ',
+discuss:'चर्चा करो!',firstSpeaker:'{n} सबसे पहले बोलेगा',voteNow:'अभी वोट करें',timeUp:'समय ख़त्म!',
+voteTitle:'{n}, इम्पोस्टर कौन है?',voteOnline:'इम्पोस्टर कौन है?',votePass:'चुपचाप वोट दें, फिर फ़ोन आगे दें',voteThanks:'वोट दर्ज हो गया!',waitVotes:'बाकी लोगों के वोट का इंतज़ार…',
+decWin:'बाकी खिलाड़ी जीते!',impWin:'इम्पोस्टर जीत गया!',impWere:'इम्पोस्टर',impWerePl:'इम्पोस्टर',theWord:'शब्द था',tie:'बराबरी! इम्पोस्टर बच निकला।',votes:'वोट',
+guessTitle:'पकड़ा गया! शब्द बताओ',guessSub:'एक सही अंदाज़ा और इम्पोस्टर जीत जाएगा।',guessWait:'इम्पोस्टर अंदाज़ा लगा रहा है…',guessRight:'इम्पोस्टर का अंदाज़ा सही निकला!',guessWrong:'ग़लत अंदाज़ा!',
+again:'फिर खेलें',home:'होम',
+roomCode:'रूम कोड',create:'रूम बनाएँ',join:'रूम में जाएँ',enterCode:'रूम कोड डालें',yourName:'आपका नाम',needPlayers:'कम से कम {n} खिलाड़ी चाहिए',
+waitHost:'होस्ट के शुरू करने का इंतज़ार…',copy:'कोड कॉपी करें',copied:'कोड कॉपी हो गया!',micOn:'🎤 माइक चालू',micOff:'🔇 म्यूट',voiceNA:'यहाँ वॉइस चैट उपलब्ध नहीं है। आप खेल सकते हैं और दूसरे तरीक़े से बात कर सकते हैं।',
+onlineNA:'ऑनलाइन खेलने के लिए गेम का होस्ट किया हुआ या इंस्टॉल किया हुआ वर्शन चाहिए। यहाँ ऑफ़लाइन मोड चुनें।',connecting:'जुड़ रहे हैं…',noRoom:'रूम नहीं मिला',roomFull:'रूम भरा है या खेल चल रहा है',hostLeft:'होस्ट खेल छोड़कर चला गया',
+share:'यह कोड अपने दोस्तों को भेजें',inRoom:'रूम में',leave:'छोड़ें',toastCustom:'कम से कम 4 अपने शब्द डालें',toastName:'नाम और रूम कोड डालें',playersMax:'ज़्यादा से ज़्यादा {n} खिलाड़ी',
+waitNext:'होस्ट के अगला राउंड शुरू करने का इंतज़ार…',you:'(आप)',hostTag:'होस्ट',waitingOthers:'बाकी लोगों का इंतज़ार…'}
+};
+
+/* ============ STATE ============ */
+const app=document.getElementById('app');
+const S={lang:'en',sound:true,mode:null,screen:'home',
+  set:{players:5,imps:1,secs:180,cat:'all',hint:true,guess:true},
+  names:[],customText:'',used:new Set(),G:null,R:null,joinCode:'',myName:'',howOpen:false};
+try{const sv=JSON.parse(localStorage.getItem('imposter-v1')||'{}');
+  if(sv.lang)S.lang=sv.lang;if(typeof sv.sound==='boolean')S.sound=sv.sound;
+  if(sv.set)Object.assign(S.set,sv.set);if(Array.isArray(sv.names))S.names=sv.names;
+  if(sv.customText)S.customText=sv.customText;if(sv.myName)S.myName=sv.myName;}catch(e){}
+function save(){try{localStorage.setItem('imposter-v1',JSON.stringify({lang:S.lang,sound:S.sound,set:S.set,names:S.names,customText:S.customText,myName:S.myName}));}catch(e){}}
+function t(k,v){let s=(T[S.lang]&&T[S.lang][k])??T.en[k]??k;if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function catName(k){return k==='all'?t('all'):k==='custom'?t('custom'):CATS[k][S.lang];}
+function catIcon(k){return k==='all'?'🎲':k==='custom'?'✏️':CATS[k].icon;}
+let timerH=null;function clearT(){if(timerH){clearInterval(timerH);timerH=null;}}
+function view(html){clearT();app.innerHTML='<div class="fade" style="display:flex;flex-direction:column;gap:14px">'+html+'</div>';window.scrollTo(0,0);}
+function toast(msg){const d=document.createElement('div');d.className='toast pop';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2400);}
+let AC=null;
+function beep(f,d,type){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f||660;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12));}catch(e){}}
+function buzz(p){if(S.sound){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}}
+function confetti(){const em=['🎉','✨','⭐','🎊','💜','🟡','🩷'];for(let i=0;i<36;i++){const s=document.createElement('span');s.className='conf';s.textContent=em[i%em.length];s.style.left=Math.random()*100+'vw';s.style.animationDuration=(2+Math.random()*2.2)+'s';s.style.animationDelay=(Math.random()*.6)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),5200);}}
+function langBar(){return '<div class="lang"><button class="chip '+(S.lang==='en'?'on':'')+'" onclick="A.setLang(\'en\')">English</button><button class="chip '+(S.lang==='hi'?'on':'')+'" onclick="A.setLang(\'hi\')">हिंदी</button></div>';}
+function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+/* ============ SCREENS: HOME ============ */
+function home(){
+  S.mode=null;S.screen='home';
+  view(`<h1>Imposter</h1><div class="tag">${t('tag')}</div>
+  <div class="emoji center pop" style="margin:4px 0">🕵️</div>
+  <button class="btn yellow" onclick="A.go('offline')">📱 ${t('offline')}<small>${t('offlineSub')}</small></button>
+  <button class="btn pink" onclick="A.go('online')">🌐 ${t('online')}<small>${t('onlineSub')}</small></button>
+  <button class="btn ghost" onclick="A.how()">❓ ${t('how')}</button>
+  <div class="card"><div class="tog"><span>🔊 ${t('sound')}</span><button class="sw ${S.sound?'on':''}" onclick="A.toggleSound()"></button></div></div>
+  ${langBar()}
+  ${S.howOpen?`<div class="card pop"><p style="margin:0 0 10px;font-size:17px">${t('rules')}</p><button class="btn cyan" onclick="A.how()">${t('close')}</button></div>`:''}`);
+}
+
+/* ============ SETTINGS PANEL ============ */
+function settingsPanel(isOnline){
+  const st=S.set,L=limits(S.mode);
+  const n=isOnline?(S.R?S.R.players.length:3):st.players;
+  const mi=maxImps(n);if(st.imps>mi)st.imps=mi;
+  const cats=['all',...Object.keys(CATS),'custom'];
+  let h='';
+  if(!isOnline){
+    h+=`<div class="card"><h3>${t('players')}</h3><div class="between"><div class="stepper"><button onclick="A.pl(-1)">−</button><b>${st.players}</b><button onclick="A.pl(1)">+</button></div><span class="muted">${L.min}–${L.max}</span></div>
+    <div class="names" style="margin-top:12px">${Array.from({length:st.players},(_,i)=>`<input type="text" maxlength="14" value="${esc(S.names[i]||'')}" placeholder="${t('playerN',{n:i+1})}" oninput="A.nm(${i},this.value)">`).join('')}</div></div>`;
+  }
+  h+=`<div class="card"><h3>${t('imposters')}</h3><div class="stepper"><button onclick="A.imp(-1)">−</button><b>${st.imps}</b><button onclick="A.imp(1)">+</button></div></div>
+  <div class="card"><h3>${t('time')}</h3><div class="chips">${[60,120,180,300].map(s=>`<button class="chip ${st.secs===s?'on':''}" onclick="A.secs(${s})">${t('min',{n:s/60})}</button>`).join('')}</div></div>
+  <div class="card"><h3>${t('category')}</h3><div class="chips">${cats.map(c=>`<button class="chip ${st.cat===c?'on':''}" onclick="A.cat('${c}')">${catIcon(c)} ${catName(c)}</button>`).join('')}</div>
+  ${st.cat==='custom'?`<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">${t('customHelp')}</div><textarea oninput="A.ct(this.value)" placeholder="${esc(t('customPh'))}">${esc(S.customText)}</textarea></div>`:''}</div>
+  <div class="card"><div class="tog"><span>${t('hint')}</span><button class="sw ${st.hint?'on':''}" onclick="A.tog('hint')"></button></div>
+  <div class="tog"><span>${t('guessOpt')}</span><button class="sw ${st.guess?'on':''}" onclick="A.tog('guess')"></button></div></div>`;
+  return h;
+}
+
+/* ============ OFFLINE ============ */
+function offlineSetup(){
+  S.mode='offline';S.screen='setup';
+  view(`<div class="top"><button class="chip" onclick="A.home()">← ${t('back')}</button>${langBar()}</div><h2>${t('settings')}</h2>
+  ${settingsPanel(false)}
+  <button class="btn green" onclick="A.startOffline()">▶ ${t('start')}</button>`);
+}
+function pickEntry(){
+  const all=entriesFor(S.set.cat,S.lang,S.customText);
+  if(!all.length)return null;
+  let fresh=all.filter(e=>!S.used.has(e.w));
+  if(!fresh.length){S.used.clear();fresh=all;}
+  const e=pick(fresh,Math.random);S.used.add(e.w);return e;
+}
+function guessPool(entry){
+  if(S.set.cat==='custom')return entriesFor('custom',S.lang,S.customText).map(e=>e.w);
+  const all=entriesFor(entry.cat?entry.cat:'all',S.lang,'');
+  return all.map(e=>e.w);
+}
+function clueText(entry){return S.set.hint?entry.c:null;}
+function startOffline(){
+  const st=S.set;
+  const names=Array.from({length:st.players},(_,i)=>(S.names[i]||'').trim()||t('playerN',{n:i+1}));
+  if(st.cat==='custom'&&entriesFor('custom',S.lang,S.customText).length<4){toast(t('toastCustom'));return;}
+  save();newOfflineRound(names);
+}
+function newOfflineRound(names){
+  const entry=pickEntry();if(!entry){toast(t('toastCustom'));return;}
+  const imps=Math.min(S.set.imps,maxImps(names.length));
+  const r=newRound(names.length,imps,entry,Math.random);
+  S.G={names,r,entry,i:0,shown:false,votes:Array(names.length).fill(-1),vi:0,pool:guessPool(entry)};
+  offlinePass();
+}
+function offlinePass(){
+  const G=S.G;
+  if(G.i>=G.names.length){offlineDiscuss();return;}
+  view(`<div class="card reveal pop"><div class="muted" style="font-size:20px">${t('passTo')}</div><div class="big" style="font-size:44px;color:var(--yellow)">${esc(G.names[G.i])}</div><div class="emoji">📱</div></div>
+  <button class="btn cyan" onclick="A.showRole()">👁 ${t('tapReveal')}</button>`);
+}
+function roleCard(isImp,word,clue){
+  if(isImp)return `<div class="card reveal pop" style="border-color:var(--red)"><div class="emoji">🕵️</div><div class="imp">${t('impTitle')}</div>${clue?`<div class="muted" style="margin-top:6px">${t('yourClue')}</div><div class="word" style="font-size:38px">${esc(clue)}</div>`:`<div class="muted">${t('noClue')}</div>`}<div class="muted" style="margin-top:6px">${t('clueNote')}</div></div>`;
+  return `<div class="card reveal pop" style="border-color:var(--green)"><div class="muted">${t('yourWord')}</div><div class="word">${esc(word)}</div><div class="muted" style="margin-top:6px">${t('decentNote')}</div></div>`;
+}
+function offlineReveal(){
+  const G=S.G,last=G.i===G.names.length-1,isImp=G.r.imps.includes(G.i);
+  buzz(isImp?[60,40,60]:30);beep(isImp?220:660,.15);
+  view(`<div class="center muted" style="font-size:18px">${esc(G.names[G.i])}</div>${roleCard(isImp,G.r.word,clueText(G.entry))}
+  <button class="btn ${last?'green':'yellow'}" onclick="A.hide()">🙈 ${last?t('hideLast'):t('hide')}</button>`);
+}
+function discussScreen(secs,first,onVote,extra){
+  let left=secs;
+  view(`<h2>💬 ${t('discuss')}</h2><div class="card center"><div class="muted">${t('firstSpeaker',{n:'<b style="color:var(--yellow)">'+esc(first)+'</b>'})}</div></div>
+  <div class="timer" id="tm">${fmt(left)}</div>${extra||''}
+  <button class="btn pink" id="vb" onclick="A.voteNow()">🗳 ${t('voteNow')}</button>`);
+  S._onVote=onVote;
+  const tm=document.getElementById('tm');
+  timerH=setInterval(()=>{left--;const el=document.getElementById('tm');if(!el){clearT();return;}
+    el.textContent=fmt(left);if(left<=10)el.classList.add('low');
+    if(left>0&&left<=5)beep(880,.06);
+    if(left<=0){clearT();beep(440,.5,'square');buzz([200,80,200]);el.textContent=t('timeUp');setTimeout(()=>{if(S._onVote)S._onVote();},900);}},1000);
+}
+function offlineDiscuss(){
+  const G=S.G;
+  discussScreen(S.set.secs,G.names[G.r.first],()=>{G.vi=0;offlineVote();});
+}
+function offlineVote(){
+  const G=S.G;
+  if(G.vi>=G.names.length){offlineResolve();return;}
+  view(`<div class="card center"><div class="muted">${t('votePass')}</div><div class="big" style="color:var(--yellow)">${t('voteTitle',{n:esc(G.names[G.vi])})}</div></div>
+  <div class="grid">${G.names.map((n,i)=>i===G.vi?'':`<button class="pbtn" onclick="A.castVote(${i})">${esc(n)}</button>`).join('')}</div>`);
+}
+function offlineResolve(){
+  const G=S.G,tl=tally(G.votes,G.names.length,G.r.imps);
+  G.tl=tl;
+  if(tl.caught&&S.set.guess){
+    const opts=guessOptions(G.r.word,G.pool,Math.random);
+    view(`<div class="card center pop"><div class="emoji">🎯</div><h2>${t('guessTitle')}</h2><div class="muted">${t('guessSub')}</div></div>
+    <div class="grid">${opts.map(o=>`<button class="pbtn" onclick="A.guess(this.dataset.w)" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>`);
+  }else offlineResult(null);
+}
+function buildResult(names,r,tl,guess){
+  const o=outcome(tl.counts,tl.caught,tl.tie,guess);
+  return {names,imps:r.imps,word:r.word,counts:tl.counts,caught:tl.caught,tie:tl.tie,guess,decentsWin:o.decentsWin};
+}
+function offlineResult(guess){
+  const G=S.G;
+  renderResult(buildResult(G.names,G.r,G.tl,guess),{again:true,onAgain:()=>newOfflineRound(G.names),onHome:()=>home()});
+}
+function renderResult(d,opt){
+  const max=Math.max(1,...d.counts);
+  const win=d.decentsWin;
+  const impNames=d.imps.map(i=>esc(d.names[i])).join(', ');
+  let sub='';
+  if(d.tie)sub=t('tie');else if(d.guess)sub=d.guess.ok?t('guessRight'):t('guessWrong');
+  view(`<div class="card center pop" style="border-color:${win?'var(--green)':'var(--red)'}"><div class="emoji">${win?'🎉':'😈'}</div><h2 style="font-size:34px;color:${win?'var(--green)':'var(--red)'}">${win?t('decWin'):t('impWin')}</h2>${sub?`<div class="muted">${sub}</div>`:''}</div>
+  <div class="card center"><div class="muted">${d.imps.length>1?t('impWerePl'):t('impWere')}</div><div class="big" style="color:var(--red)">${impNames}</div>
+  <div class="muted" style="margin-top:8px">${t('theWord')}</div><div class="big" style="color:var(--yellow)">${esc(d.word)}</div></div>
+  <div class="card"><h3>${t('votes')}</h3>${d.names.map((n,i)=>`<div class="vrow"><span class="n">${esc(n)}${d.imps.includes(i)?'<span class="tagimp">🕵️</span>':''}</span><div class="bar"><i style="width:${d.counts[i]/max*100}%"></i></div><span class="c">${d.counts[i]}</span></div>`).join('')}</div>
+  ${opt.again?`<button class="btn green" onclick="A.resAgain()">🔁 ${t('again')}</button>`:`<div class="card center muted">${t('waitNext')}</div>`}
+  <button class="btn ghost" onclick="A.resHome()">🏠 ${t('home')}</button>`);
+  S._res=opt;
+  if(win){confetti();beep(784,.12);setTimeout(()=>beep(988,.2),140);buzz([80,40,80]);}else{beep(196,.4,'sawtooth');buzz(300);}
+}
+
+/* ============ ONLINE ============ */
+const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode(){let c='';for(let i=0;i<4;i++)c+=ALPHA[Math.floor(Math.random()*ALPHA.length)];return c;}
+function peerOK(){return typeof Peer!=='undefined';}
+function onlineHome(){
+  S.mode='online';S.screen='onhome';
+  view(`<div class="top"><button class="chip" onclick="A.home()">← ${t('back')}</button>${langBar()}</div><h2>🌐 ${t('online')}</h2>
+  ${peerOK()?'':`<div class="warn">⚠️ ${t('onlineNA')}</div>`}
+  <div class="card"><h3>${t('yourName')}</h3><input type="text" maxlength="14" value="${esc(S.myName)}" oninput="S.myName=this.value" placeholder="${t('yourName')}"></div>
+  <button class="btn yellow" onclick="A.createRoom()">➕ ${t('create')}</button>
+  <div class="card"><h3>${t('enterCode')}</h3><input type="text" maxlength="4" id="jc" value="${esc(S.joinCode)}" oninput="this.value=this.value.toUpperCase();S.joinCode=this.value" placeholder="K7X2" style="text-align:center;font-size:30px;letter-spacing:.2em"></div>
+  <button class="btn pink" onclick="A.joinRoom()">🚪 ${t('join')}</button>`);
+}
+const NET={peer:null,voiceOK:false,stream:null,calls:{},audios:[],muted:false};
+function netSend(c,m){try{c&&c.open!==false&&c.send(m);}catch(e){}}
+function netClose(){
+  try{Object.values(NET.calls).forEach(c=>c.close());}catch(e){}
+  NET.calls={};NET.audios.forEach(a=>{try{a.pause();a.srcObject=null;}catch(e){}});NET.audios=[];
+  try{NET.stream&&NET.stream.getTracks().forEach(tr=>tr.stop());}catch(e){}
+  NET.stream=null;NET.voiceOK=false;NET.muted=false;
+  try{NET.peer&&NET.peer.destroy();}catch(e){}NET.peer=null;S.R=null;
+}
+async function getMic(){
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    NET.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    NET.voiceOK=true;
+  }catch(e){NET.voiceOK=false;NET.stream=null;}
+}
+function attachCall(call){
+  NET.calls[call.peer]=call;
+  call.on('stream',st=>{
+    if(NET.audios.some(a=>a.dataset.p===call.peer))return;
+    const a=new Audio();a.dataset.p=call.peer;a.srcObject=st;a.autoplay=true;a.playsInline=true;
+    NET.audios.push(a);const p=a.play();if(p&&p.catch)p.catch(()=>{});
+  });
+  call.on('close',()=>{delete NET.calls[call.peer];});
+  call.on('error',()=>{});
+}
+function voiceLink(){
+  const R=S.R;if(!NET.voiceOK||!NET.peer||!R)return;
+  const me=NET.peer.id;
+  R.players.forEach(p=>{
+    if(!p.pid||p.pid===me||NET.calls[p.pid])return;
+    if(me<p.pid){try{attachCall(NET.peer.call(p.pid,NET.stream));}catch(e){}}
+  });
+}
+function micBar(){
+  if(!NET.voiceOK)return `<div class="warn">${t('voiceNA')}</div>`;
+  return `<button class="mic" onclick="A.mic()">${NET.muted?t('micOff'):t('micOn')}</button>`;
+}
+function toggleMic(){
+  NET.muted=!NET.muted;
+  try{NET.stream.getAudioTracks().forEach(tr=>tr.enabled=!NET.muted);}catch(e){}
+  const b=document.querySelector('.mic');if(b)b.textContent=NET.muted?t('micOff'):t('micOn');
+}
+function myNameOrDefault(){return (S.myName||'').trim()||('Player');}
+function lobbyView(){
+  const R=S.R,host=R.role==='host';
+  const st=S.set;
+  view(`<div class="top"><button class="chip" onclick="A.leave()">← ${t('leave')}</button>${micBar()}</div>
+  <div class="card center"><div class="muted">${t('roomCode')}</div><div class="code">${R.code}</div><div class="muted">${t('share')}</div>
+  <button class="btn ghost" style="margin-top:8px" onclick="A.copyCode()">📋 ${t('copy')}</button></div>
+  <div class="card"><h3>${t('inRoom')} (${R.players.length}/${limits('online').max})</h3><div class="plist">${R.players.map((p,i)=>`<div class="pl"><span>${esc(p.name)} ${i===R.me?t('you'):''}</span><span class="muted">${i===0?t('hostTag'):''}</span></div>`).join('')}</div></div>
+  ${host?settingsPanel(true)+`<button class="btn green" ${R.players.length<limits('online').min?'disabled':''} onclick="A.hostStart()">▶ ${t('start')}</button>${R.players.length<limits('online').min?`<div class="center muted">${t('needPlayers',{n:limits('online').min})}</div>`:''}`:`<div class="card center muted">${t('waitHost')}</div>`}`);
+}
+function lobbyMsg(i){const R=S.R;return {t:'lobby',you:i,players:R.players.map(p=>({n:p.name,pid:p.pid}))};}
+function bcastLobby(){const R=S.R;R.players.forEach((p,i)=>{if(i>0&&p.conn&&!p.left)netSend(p.conn,lobbyMsg(i));});voiceLink();}
+function bcast(m){S.R.players.forEach((p,i)=>{if(i>0&&p.conn&&!p.left)netSend(p.conn,m);});}
+
+async function createRoom(){
+  if(!peerOK()){toast(t('onlineNA'));return;}
+  const name=myNameOrDefault();S.myName=name==='Player'?S.myName:name;save();
+  view(`<h2>${t('connecting')}</h2><div class="emoji center">⏳</div>`);
+  await getMic();
+  const tryCreate=(attempt)=>{
+    const code=genCode();let peer;
+    try{peer=new Peer('impostr-'+code);}catch(e){toast(t('onlineNA'));onlineHome();return;}
+    NET.peer=peer;
+    peer.on('open',id=>{
+      S.R={role:'host',code,me:0,players:[{name,pid:id,conn:null}],ready:[],votes:[],phase:'lobby',round:null,entry:null};
+      lobbyView();
+    });
+    peer.on('error',err=>{
+      if(err&&err.type==='unavailable-id'&&attempt<4){try{peer.destroy();}catch(e){}tryCreate(attempt+1);}
+      else if(!S.R){toast(t('onlineNA'));netClose();onlineHome();}
+    });
+    peer.on('connection',conn=>hostConn(conn));
+    peer.on('call',call=>{if(NET.stream)call.answer(NET.stream);else call.answer();attachCall(call);});
+  };
+  tryCreate(0);
+}
+function hostConn(conn){
+  const R=S.R;
+  conn.on('data',m=>{
+    if(!m||!R)return;
+    let idx=R.players.findIndex(p=>p.conn===conn);
+    if(m.t==='join'){
+      if(R.phase!=='lobby'||R.players.length>=limits('online').max){netSend(conn,{t:'full'});setTimeout(()=>{try{conn.close();}catch(e){}},300);return;}
+      R.players.push({name:String(m.name||'Player').slice(0,14),pid:m.pid,conn});
+      bcastLobby();lobbyView();
+    }else if(idx>0){
+      if(m.t==='ready'){R.ready[idx]=true;hostCheckReady();}
+      else if(m.t==='vote'&&R.phase==='vote'){R.votes[idx]=(typeof m.target==='number')?m.target:-1;R.voted[idx]=true;hostCheckVotes();}
+      else if(m.t==='guess'&&R.phase==='guess'){hostGuess(m.word);}
+    }
+  });
+  conn.on('close',()=>{
+    const i=R.players.findIndex(p=>p.conn===conn);if(i<1)return;
+    if(R.phase==='lobby'){R.players.splice(i,1);bcastLobby();lobbyView();}
+    else{R.players[i].left=true;if(R.phase==='reveal')hostCheckReady();if(R.phase==='vote')hostCheckVotes();}
+  });
+}
+function hostStart(){
+  const R=S.R,st=S.set,n=R.players.length;
+  if(n<limits('online').min)return;
+  if(st.cat==='custom'&&entriesFor('custom',S.lang,S.customText).length<4){toast(t('toastCustom'));return;}
+  const entry=pickEntry();if(!entry)return;
+  const imps=Math.min(st.imps,maxImps(n));
+  const r=newRound(n,imps,entry,Math.random);
+  R.round=r;R.entry=entry;R.pool=guessPool(entry);R.phase='reveal';R.ready=[];R.votes=Array(n).fill(-1);R.voted=[];
+  R.names=R.players.map(p=>p.name);
+  save();
+  R.players.forEach((p,i)=>{
+    if(i>0&&p.conn&&!p.left){
+      const isImp=r.imps.includes(i);
+      netSend(p.conn,{t:'role',imp:isImp,word:isImp?null:r.word,clue:isImp?clueText(entry):null,first:R.names[r.first]});
+    }
+  });
+  hostShowRole();
+}
+function hostShowRole(){
+  const R=S.R,r=R.round,isImp=r.imps.includes(0);
+  buzz(isImp?[60,40,60]:30);beep(isImp?220:660,.15);
+  view(`<div class="top"><span></span>${micBar()}</div>${roleCard(isImp,r.word,clueText(R.entry))}<button class="btn green" onclick="A.onReady()">✅ ${t('hideOnline')}</button>`);
+}
+function hostCheckReady(){
+  const R=S.R;if(R.phase!=='reveal')return;
+  const all=R.players.every((p,i)=>i===0?R.ready[0]:(p.left||R.ready[i]));
+  if(all)hostDiscuss();
+}
+function hostDiscuss(){
+  const R=S.R;R.phase='discuss';
+  const first=R.names[R.round.first];
+  bcast({t:'discuss',secs:S.set.secs,first});
+  discussScreen(S.set.secs,first,()=>hostVote(),micBar());
+}
+function hostVote(){
+  const R=S.R;if(R.phase==='vote'||R.phase==='guess'||R.phase==='result')return;
+  R.phase='vote';R.votes=Array(R.players.length).fill(-1);R.voted=[];
+  bcast({t:'vote',names:R.names});
+  voteOnlineView(R.names,0,v=>{R.votes[0]=v;R.voted[0]=true;waitView(t('waitVotes'));hostCheckVotes();});
+}
+function voteOnlineView(names,me,cb){
+  S._vcb=cb;
+  view(`<div class="card center"><h2>🗳 ${t('voteOnline')}</h2></div>
+  <div class="grid">${names.map((n,i)=>i===me?'':`<button class="pbtn" onclick="A.onlineVote(${i})">${esc(n)}</button>`).join('')}</div>`);
+}
+function waitView(msg){view(`<div class="card center pop"><div class="emoji">⏳</div><h2>${msg}</h2></div>`);}
+function hostCheckVotes(){
+  const R=S.R;if(R.phase!=='vote')return;
+  const all=R.players.every((p,i)=>i===0?R.voted[0]:(p.left||R.voted[i]));
+  if(!all)return;
+  const tl=tally(R.votes,R.players.length,R.round.imps);R.tl=tl;
+  if(tl.caught&&S.set.guess){
+    R.phase='guess';
+    const opts=guessOptions(R.round.word,R.pool,Math.random);
+    R.players.forEach((p,i)=>{
+      if(i>0&&p.conn&&!p.left){
+        if(R.round.imps.includes(i))netSend(p.conn,{t:'guessAsk',opts});else netSend(p.conn,{t:'guessWait'});
+      }
+    });
+    if(R.round.imps.includes(0))guessView(opts,w=>hostGuess(w));else waitView(t('guessWait'));
+  }else hostFinish(null);
+}
+function guessView(opts,cb){
+  S._gcb=cb;
+  view(`<div class="card center pop"><div class="emoji">🎯</div><h2>${t('guessTitle')}</h2><div class="muted">${t('guessSub')}</div></div>
+  <div class="grid">${opts.map(o=>`<button class="pbtn" onclick="A.onlineGuess(this.dataset.w)" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>`);
+}
+function hostGuess(w){
+  const R=S.R;if(R.phase!=='guess')return;
+  R.phase='result';hostFinish({word:w,ok:w===R.round.word});
+}
+function hostFinish(guess){
+  const R=S.R;R.phase='result';
+  const d=buildResult(R.names,R.round,R.tl,guess);
+  bcast({t:'result',d});
+  renderResult(d,{again:true,onAgain:()=>{R.phase='lobby';bcastLobby();lobbyView();},onHome:()=>{netClose();home();}});
+}
+async function joinRoom(){
+  if(!peerOK()){toast(t('onlineNA'));return;}
+  const name=(S.myName||'').trim(),code=(S.joinCode||'').trim().toUpperCase();
+  if(!name||code.length!==4){toast(t('toastName'));return;}
+  save();
+  view(`<h2>${t('connecting')}</h2><div class="emoji center">⏳</div>`);
+  await getMic();
+  let peer;
+  try{peer=new Peer();}catch(e){toast(t('onlineNA'));onlineHome();return;}
+  NET.peer=peer;let joined=false;
+  const fail=msg=>{if(joined)return;toast(msg);netClose();onlineHome();};
+  const to=setTimeout(()=>fail(t('noRoom')),12000);
+  peer.on('error',err=>{clearTimeout(to);fail(err&&err.type==='peer-unavailable'?t('noRoom'):t('onlineNA'));});
+  peer.on('call',call=>{if(NET.stream)call.answer(NET.stream);else call.answer();attachCall(call);});
+  peer.on('open',id=>{
+    const conn=peer.connect('impostr-'+code,{reliable:true});
+    conn.on('open',()=>{netSend(conn,{t:'join',name,pid:id});});
+    conn.on('data',m=>clientMsg(m,conn,()=>{if(!joined){joined=true;clearTimeout(to);}},code));
+    conn.on('close',()=>{if(S.R&&S.R.role==='client'){toast(t('hostLeft'));netClose();home();}});
+  });
+}
+function clientMsg(m,conn,markJoined,code){
+  if(!m)return;
+  if(m.t==='full'){markJoined();toast(t('roomFull'));netClose();onlineHome();return;}
+  markJoined();
+  if(m.t==='lobby'){
+    if(!S.R)S.R={role:'client',code,me:m.you,players:[],conn,phase:'lobby'};
+    S.R.me=m.you;S.R.players=m.players.map(p=>({name:p.n,pid:p.pid}));S.R.phase='lobby';
+    lobbyView();voiceLink();
+  }else if(m.t==='role'){
+    const R=S.R;R.phase='reveal';
+    buzz(m.imp?[60,40,60]:30);beep(m.imp?220:660,.15);
+    view(`<div class="top"><span></span>${micBar()}</div>${roleCard(m.imp,m.word,m.clue)}<button class="btn green" onclick="A.onReady()">✅ ${t('hideOnline')}</button>`);
+    R.first=m.first;
+  }else if(m.t==='discuss'){
+    S.R.phase='discuss';
+    discussScreen(m.secs,m.first,null,micBar());
+    const vb=document.getElementById('vb');if(vb)vb.style.display='none';
+  }else if(m.t==='vote'){
+    S.R.phase='vote';clearT();
+    voteOnlineView(m.names,S.R.me,v=>{netSend(conn,{t:'vote',target:v});waitView(t('waitVotes'));});
+  }else if(m.t==='guessAsk'){
+    guessView(m.opts,w=>{netSend(conn,{t:'guess',word:w});waitView(t('waitingOthers'));});
+  }else if(m.t==='guessWait'){
+    waitView(t('guessWait'));
+  }else if(m.t==='result'){
+    S.R.phase='result';
+    renderResult(m.d,{again:false,onHome:()=>{netClose();home();}});
+  }
+}
+
+/* ============ ACTIONS ============ */
+const A={
+  go(m){if(m==='offline')offlineSetup();else onlineHome();},
+  home(){netClose();home();},
+  how(){S.howOpen=!S.howOpen;home();},
+  toggleSound(){S.sound=!S.sound;save();home();},
+  setLang(l){S.lang=l;save();const sc=S.screen;
+    if(sc==='home')home();else if(sc==='setup')offlineSetup();else if(sc==='onhome')onlineHome();else if(S.R&&S.R.phase==='lobby'&&!S.G)lobbyView();},
+  pl(d){const L=limits('offline');S.set.players=Math.min(L.max,Math.max(L.min,S.set.players+d));
+    if(S.set.players===L.max&&d>0&&false)toast(t('playersMax',{n:L.max}));save();offlineSetup();},
+  nm(i,v){S.names[i]=v;save();},
+  imp(d){const n=S.mode==='online'&&S.R?S.R.players.length:S.set.players;S.set.imps=Math.min(maxImps(n),Math.max(1,S.set.imps+d));save();refreshSettings();},
+  secs(s){S.set.secs=s;save();refreshSettings();},
+  cat(c){S.set.cat=c;save();refreshSettings();},
+  ct(v){S.customText=v;save();},
+  tog(k){S.set[k]=!S.set[k];save();refreshSettings();},
+  startOffline,
+  showRole(){S.G.shown=true;offlineReveal();},
+  hide(){S.G.i++;S.G.shown=false;offlinePass();},
+  voteNow(){clearT();if(S._onVote)S._onVote();},
+  castVote(i){const G=S.G;G.votes[G.vi]=i;G.vi++;buzz(20);offlineVote();},
+  guess(w){const G=S.G;offlineResult({word:w,ok:w===G.r.word});},
+  resAgain(){if(S._res&&S._res.onAgain)S._res.onAgain();},
+  resHome(){if(S._res&&S._res.onHome)S._res.onHome();else home();},
+  createRoom,joinRoom,hostStart,
+  leave(){netClose();home();},
+  copyCode(){const c=S.R&&S.R.code;try{navigator.clipboard.writeText(c).then(()=>toast(t('copied')),()=>toast(c));}catch(e){toast(c);}},
+  mic:toggleMic,
+  onReady(){const R=S.R;buzz(20);
+    if(R.role==='host'){R.ready[0]=true;waitView(t('waitingOthers'));hostCheckReady();}
+    else{netSend(R.conn,{t:'ready'});waitView(t('waitingOthers'));}},
+  onlineVote(i){buzz(20);if(S._vcb)S._vcb(i);},
+  onlineGuess(w){if(S._gcb)S._gcb(w);}
+};
+function refreshSettings(){
+  const sy=window.scrollY;
+  if(S.screen==='setup'&&!S.R)offlineSetup();else if(S.R&&S.R.phase==='lobby')lobbyView();
+  window.scrollTo(0,sy);
+}
+window.A=A;
+home();
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+</script>
+</body>
+</html>
