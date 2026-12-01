@@ -84,6 +84,17 @@ textarea{min-height:96px;resize:vertical}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .warn{background:rgba(255,210,63,.15);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:10px 14px;font-size:15px}
 a{color:var(--cyan)}
+.chat{display:flex;flex-direction:column;min-height:34vh}
+.msg{display:flex;gap:8px;align-items:flex-end;margin:6px 0}
+.msg.me{flex-direction:row-reverse}
+.av{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:21px;flex:none;border:2px solid var(--line)}
+.bub{background:rgba(255,255,255,.13);border-radius:16px 16px 16px 4px;padding:7px 12px;max-width:78%;font-size:16px;word-break:break-word}
+.msg.me .bub{background:linear-gradient(180deg,#8a5bff,#5b2bd6);border-radius:16px 16px 4px 16px}
+.bub b{font-size:12px;opacity:.75;display:block}
+.typing span{display:inline-block;width:8px;height:8px;margin:2px 2px 0;border-radius:50%;background:#fff;opacity:.4;animation:bl 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:1;transform:translateY(-4px)}}
+.sendrow{display:flex;gap:8px}.sendrow .btn{width:72px;padding:0}
 </style>
 </head>
 <body>
@@ -128,6 +139,91 @@ const CATS = {
     ['Potato','Chips','आलू','चिप्स'],['Onion','Tears','प्याज़','आँसू'],['Tomato','Ketchup','टमाटर','केचप'],['Carrot','Rabbit','गाजर','खरगोश']]}
 };
 
+
+/* related words for bots: english | hindi | roman-hindi (for matching what the player types) */
+const ASSOC={
+'Lion':'roar,jungle,king,mane,cat,predator|दहाड़,जंगल,राजा,शिकारी|dahad,jungle,raja,sher,shikari,bada,billi',
+'Elephant':'trunk,tusk,huge,grey,zoo,big|सूंड,दाँत,विशाल,सवारी|sund,hathi,vishal,bada,savari,kaan',
+'Camel':'desert,hump,sand,caravan,thirsty,ride|रेगिस्तान,कूबड़,रेत,सवारी|registan,kubad,ret,oont,savari,rajasthan',
+'Penguin':'ice,antarctica,cold,waddle,bird,swim|बर्फ़,अंटार्कटिका,ठंड,पक्षी|baraf,thand,pakshi,tairna,safed,kala',
+'Monkey':'banana,tree,jump,tail,zoo,climb|केला,पेड़,कूदना,पूँछ|kela,ped,kudna,poonch,bandar,shararat',
+'Peacock':'feathers,dance,colorful,tail,bird,rain|पंख,नाच,रंगीन,बारिश|pankh,naach,rangeen,barish,mor,pakshi',
+'Snake':'venom,poison,hiss,slither,scales,charmer|ज़हर,फुफकार,रेंगना,सपेरा|zehar,phunkar,rengna,saapera,saanp,lamba',
+'Owl':'night,hoot,eyes,wise,bird,dark|रात,आँखें,अंधेरा,पक्षी|raat,aankhen,andhera,pakshi,ullu,hoo',
+'Cow':'milk,farm,moo,holy,grass,dairy|दूध,खेत,घास,गोबर|doodh,khet,ghaas,gobar,gaay,pavitra',
+'Dolphin':'ocean,sea,swim,smart,jump,fish|समुद्र,तैरना,चतुर,मछली|samudra,tairna,chalak,machhli,pani,show',
+'Pizza':'cheese,slice,italian,oven,toppings,round|चीज़,स्लाइस,गोल,ओवन|cheese,slice,gol,oven,italy,delivery',
+'Samosa':'fried,potato,snack,triangle,chutney,spicy|तला,आलू,नाश्ता,तिकोना,चटनी|tala,aloo,nashta,tikona,chatni,teekha',
+'Biryani':'rice,spicy,meat,aroma,hyderabad,layers|चावल,मसाला,खुशबू,हैदराबादी|chawal,masala,khushbu,hyderabadi,chicken,dum',
+'Ice cream':'cold,sweet,cone,scoop,summer,melts|ठंडा,मीठा,कोन,गर्मी|thanda,meetha,cone,garmi,pighalta,kulfi',
+'Burger':'bun,patty,fries,fast,cheese,bite|बन,टिक्की,फ्राइज़,फ़ास्ट|bun,tikki,fries,fast,khana,cheese',
+'Tea':'cup,hot,milk,morning,leaves,sip|कप,गर्म,दूध,सुबह,पत्ती|cup,garam,doodh,subah,patti,chai',
+'Noodles':'chopsticks,soup,long,slurp,chinese,bowl|चॉपस्टिक,सूप,लंबे,चीनी|chopstick,soup,lambe,chinese,bowl,maggi',
+'Cake':'birthday,candles,sweet,cream,bake,slice|जन्मदिन,मोमबत्ती,मीठा,क्रीम|birthday,mombatti,meetha,cream,bake,party',
+'Jalebi':'syrup,sweet,orange,spiral,crispy,festival|चाशनी,मीठा,नारंगी,गोल|chashni,meetha,orange,gol,kurkuri,tyohar',
+'Popcorn':'cinema,corn,butter,movie,snack,pop|सिनेमा,मक्का,मक्खन,फ़िल्म|cinema,makka,makhan,film,nashta,fatna',
+'Hospital':'doctor,nurse,patient,medicine,ambulance,beds|डॉक्टर,मरीज़,दवाई,एम्बुलेंस|doctor,marij,dawai,ambulance,bimar,nurse',
+'School':'class,teacher,students,bell,homework,books|कक्षा,शिक्षक,बच्चे,घंटी,किताबें|class,teacher,bachhe,ghanti,homework,kitab',
+'Airport':'flight,planes,luggage,passport,runway,security|उड़ान,हवाई जहाज़,सामान,पासपोर्ट|flight,jahaz,saman,passport,runway,ticket',
+'Beach':'sand,waves,sea,sun,shells,swim|रेत,लहरें,समुद्र,धूप|ret,lehren,samudra,dhoop,seep,goa',
+'Library':'books,silence,quiet,read,shelves,study|किताबें,शांति,पढ़ना,अलमारी|kitaben,shanti,padhna,almari,chup,study',
+'Temple':'prayer,god,bell,priest,incense,devotees|प्रार्थना,भगवान,घंटी,पुजारी|pooja,bhagwan,ghanti,pujari,agarbatti,darshan',
+'Market':'bargain,shops,crowd,vendors,buy,vegetables|मोलभाव,दुकान,भीड़,ख़रीदारी|molbhav,dukan,bheed,kharidari,sabzi,bechna',
+'Cinema hall':'screen,movie,seats,popcorn,tickets,dark|पर्दा,फ़िल्म,सीट,टिकट|parda,film,seat,ticket,andhera,interval',
+'Zoo':'animals,cage,tickets,keeper,visit,wild|जानवर,पिंजरा,टिकट,देखभाल|janwar,pinjra,ticket,dekhbhal,ghoomna,sher',
+'Railway station':'platform,train,ticket,tracks,whistle,waiting|प्लेटफ़ॉर्म,रेल,टिकट,पटरी|platform,train,ticket,patri,seeti,intezaar',
+'Teacher':'chalk,class,board,students,lesson,homework|चॉक,कक्षा,बोर्ड,पढ़ाना|chalk,class,board,padhana,bachhe,sir',
+'Doctor':'stethoscope,medicine,patient,hospital,coat,checkup|स्टेथोस्कोप,दवाई,मरीज़,इलाज|dawai,marij,ilaj,checkup,hospital,injection',
+'Pilot':'cockpit,plane,fly,sky,uniform,captain|कॉकपिट,जहाज़,उड़ाना,आसमान|cockpit,jahaz,udana,aasman,captain,flight',
+'Chef':'kitchen,cook,recipe,hat,knife,restaurant|रसोई,खाना,पकाना,टोपी|rasoi,khana,pakana,topi,restaurant,masala',
+'Farmer':'field,crops,tractor,seeds,harvest,village|खेत,फ़सल,ट्रैक्टर,बीज,गाँव|khet,fasal,tractor,beej,gaon,kisan',
+'Police officer':'uniform,station,law,thief,whistle,duty|वर्दी,थाना,क़ानून,चोर|vardi,thana,kanoon,chor,seeti,duty',
+'Singer':'microphone,songs,stage,voice,concert,music|माइक,गाना,मंच,आवाज़|mic,gaana,manch,awaaz,concert,sur',
+'Driver':'steering,car,road,license,traffic,wheel|स्टीयरिंग,गाड़ी,सड़क,लाइसेंस|steering,gaadi,sadak,license,traffic,chalana',
+'Tailor':'needle,thread,stitch,clothes,measure,fabric|सुई,धागा,सिलाई,कपड़े|sui,dhaga,silai,kapde,naap,kapda',
+'Barber':'scissors,hair,shave,salon,beard,mirror|कैंची,बाल,दाढ़ी,सैलून|kainchi,baal,dadhi,salon,katna,shaving',
+'Cricket':'bat,ball,wickets,runs,stadium,pitch|बल्ला,गेंद,विकेट,रन|balla,gend,wicket,run,stadium,over',
+'Football':'goal,kick,pitch,referee,team,penalty|गोल,किक,मैदान,रेफ़री|goal,kick,maidan,referee,team,penalty',
+'Chess':'board,king,queen,pawn,checkmate,moves|बिसात,राजा,वज़ीर,मोहरे|bisaat,raja,wazir,mohre,chaal,shah',
+'Badminton':'shuttle,racket,net,court,smash,feather|शटल,रैकेट,जाल,कोर्ट|shuttle,racket,net,court,smash,pankh',
+'Swimming':'pool,water,dive,lap,goggles,strokes|पूल,पानी,गोता,चश्मा|pool,paani,gota,chashma,tairna,lahar',
+'Kabaddi':'raid,tackle,mat,team,breath,chant|रेड,पकड़,मैदान,साँस|raid,pakad,maidan,saans,kabaddi,touch',
+'Tennis':'racket,court,net,serve,ball,slam|रैकेट,कोर्ट,जाल,सर्व|racket,court,net,serve,gend,match',
+'Boxing':'gloves,ring,punch,knockout,bell,fight|दस्ताने,रिंग,मुक्का,लड़ाई|dastane,ring,mukka,ladai,ghanti,knockout',
+'Hockey':'stick,ball,goal,field,team,turf|स्टिक,गेंद,गोल,मैदान|stick,gend,goal,maidan,team,turf',
+'Archery':'arrow,bow,target,aim,string,shoot|तीर,धनुष,निशाना,डोरी|teer,dhanush,nishana,dori,chalana,target',
+'Umbrella':'rain,wet,handle,shade,open,monsoon|बारिश,भीगना,छतरी,धूप|barish,bheegna,chhatri,dhoop,monsoon,band',
+'Mirror':'reflection,glass,face,look,bathroom,shiny|प्रतिबिंब,शीशा,चेहरा,चमक|pratibimb,shisha,chehra,chamak,dekhna,sajna',
+'Clock':'time,tick,hands,alarm,wall,hours|समय,टिक,सुई,अलार्म|samay,tick,sui,alarm,deewar,ghanta',
+'Key':'lock,door,metal,open,ring,small|ताला,दरवाज़ा,धातु,खोलना|tala,darwaza,dhatu,kholna,chhota,ghar',
+'Phone':'call,screen,mobile,message,charge,apps|कॉल,स्क्रीन,मोबाइल,संदेश|call,screen,mobile,message,charger,app',
+'Pillow':'sleep,soft,bed,head,cotton,night|नींद,मुलायम,बिस्तर,सिर|neend,mulayam,bistar,sir,rui,raat',
+'Candle':'wax,flame,light,melt,birthday,dark|मोम,लौ,रोशनी,पिघलना|mom,lau,roshni,pighalna,andhera,jalana',
+'Scissors':'cut,paper,blades,sharp,two,hair|काटना,कागज़,धार,दो|katna,kagaz,dhaar,tez,do,baal',
+'Bicycle':'pedal,wheels,ride,chain,helmet,two|पैडल,पहिए,सवारी,चेन|pedal,pahiye,sawari,chain,helmet,do',
+'Camera':'photo,lens,flash,click,picture,video|फ़ोटो,लेंस,फ़्लैश,क्लिक|photo,lens,flash,click,tasveer,video',
+'Rainbow':'colors,rain,sky,arch,seven,sunlight|रंग,बारिश,आसमान,सात|rang,barish,aasman,saat,dhoop,kamaan',
+'Volcano':'lava,eruption,mountain,hot,ash,smoke|लावा,विस्फोट,पहाड़,राख|lava,visphot,pahad,raakh,dhuan,garam',
+'River':'flow,water,bank,boat,stream,sea|बहाव,पानी,किनारा,नाव|bahav,paani,kinara,naav,dhara,ganga',
+'Moon':'night,crescent,stars,glow,full,orbit|रात,अर्धचंद्र,तारे,पूर्णिमा|raat,chandrama,taare,poornima,roshni,eid',
+'Mountain':'peak,climb,snow,high,rocks,trek|चोटी,चढ़ाई,बर्फ़,ऊँचा|choti,chadhai,baraf,uncha,patthar,trek',
+'Desert':'dunes,sand,hot,camel,dry,oasis|टीले,रेत,गर्मी,ऊँट|teele,ret,garmi,oont,sookha,rajasthan',
+'Forest':'trees,animals,green,wild,jungle,leaves|पेड़,जानवर,हरा,पत्ते|ped,janwar,hara,patte,vann,ghana',
+'Waterfall':'cliff,water,falling,spray,mountain,sound|चट्टान,पानी,गिरना,फुहार|chattan,paani,girna,phuhar,pahad,awaaz',
+'Sun':'heat,light,day,sky,bright,morning|गर्मी,रोशनी,दिन,सुबह|garmi,roshni,din,subah,dhoop,suraj',
+'Snow':'winter,cold,white,flakes,mountain,melt|सर्दी,ठंड,सफ़ेद,पहाड़|sardi,thand,safed,pahad,gir,pighalna',
+'Mango':'summer,sweet,king,juicy,yellow,seed|गर्मी,मीठा,रसीला,गुठली|garmi,meetha,raseela,guthli,peela,gudda',
+'Banana':'peel,yellow,monkey,sweet,bunch,slip|छिलका,पीला,बंदर,गुच्छा|chhilka,peela,bandar,meetha,gucchha,phisalna',
+'Watermelon':'seeds,summer,red,juicy,green,slice|बीज,गर्मी,लाल,रसीला|beej,garmi,laal,raseela,hara,kaatna',
+'Apple':'red,tree,juicy,crunchy,orchard,fruit|लाल,पेड़,रसीला,बाग़|laal,ped,raseela,baag,kurkura,kashmir',
+'Grapes':'bunch,wine,sweet,purple,vine,small|गुच्छा,मीठे,बेल,छोटे|gucchha,meethe,bel,chhote,hara,khatta',
+'Coconut':'shell,water,tree,brown,hard,beach|खोल,पानी,पेड़,सख़्त|khol,paani,ped,sakht,bhura,temple',
+'Potato':'chips,fries,vegetable,boiled,ground,starch|चिप्स,सब्ज़ी,उबला,ज़मीन|chips,sabzi,ubla,zameen,fries,tikki',
+'Onion':'tears,layers,cry,smell,vegetable,cooking|आँसू,परतें,रोना,गंध|aansu,partein,rona,smell,sabzi,pyaaz',
+'Tomato':'ketchup,red,sauce,juicy,salad,vegetable|केचप,लाल,चटनी,सलाद|ketchup,laal,sauce,salad,sabzi,khatta',
+'Carrot':'rabbit,orange,crunchy,root,eyes,vegetable|खरगोश,नारंगी,जड़,आँखें|khargosh,orange,kurkura,jad,aankhen,halwa'
+};
+
 /* ============ LOGIC (pure, tested) ============ */
 // LOGIC START
 function pick(arr,rnd){return arr[Math.floor(rnd()*arr.length)];}
@@ -167,11 +263,92 @@ function entriesFor(cat,lang,custom){
   if(cat==='custom')return parseCustom(custom);
   const keys=cat==='all'?Object.keys(CATS):[cat];
   const li=lang==='hi'?2:0,out=[];
-  keys.forEach(k=>CATS[k].items.forEach(it=>out.push({w:it[li],c:it[li+1],cat:k})));
+  keys.forEach(k=>CATS[k].items.forEach(it=>out.push({w:it[li],c:it[li+1],cat:k,k:it[0]})));
   return out;
 }
 function outcome(counts,caught,tie,guess){
   return {decentsWin:caught&&!(guess&&guess.ok)};
+}
+
+// bot brain
+const STOP=new Set(['the','is','and','hai','hain','ka','ki','ke','se','me','mein','ye','yeh','wo','woh','to','toh','ho','hi','na','ek','aur','bhi','it','of','in','on','an','for','with','this','that','you','are','was','hota','wali','wala','jaisa','lagta','को','का','की','के','से','में','है','और','यह','वह','भी','तो']);
+function tokens(s){return String(s||'').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(x=>x.length>=2);}
+function assocTerms(entry){
+  const raw=entry&&entry.k&&ASSOC[entry.k];
+  if(!raw)return {en:tokens(entry?entry.c:''),hi:[],ro:[]};
+  const p=raw.split('|'),ls=x=>(x||'').split(',').map(y=>y.trim()).filter(Boolean);
+  return {en:ls(p[0]),hi:ls(p[1]),ro:ls(p[2]).map(y=>y.toLowerCase())};
+}
+function assocSet(entry){
+  const a=assocTerms(entry),set=new Set();
+  [...a.en,...a.hi,...a.ro,entry.w,entry.k||'',entry.c].forEach(x=>tokens(x).forEach(t=>set.add(t)));
+  return set;
+}
+function tokMatch(tk,set){
+  if(set.has(tk))return true;
+  if(tk.length<4)return false;
+  for(const a of set){if(a.length>=4&&(tk.startsWith(a)||a.startsWith(tk)))return true;}
+  return false;
+}
+function relevance(text,set){return tokens(text).filter(t=>tokMatch(t,set)).length;}
+function noiseFor(diff){return diff==='easy'?5:diff==='hard'?1.5:3;}
+// suspicion[p] = how suspicious player p looks to bot "me" (higher = more suspicious)
+function suspicion(msgs,n,me,set){
+  const s=Array(n).fill(0);
+  if(set){
+    msgs.forEach(m=>{if(m.who===me)return;const tk=tokens(m.text),r=relevance(m.text,set);
+      if(r===0)s[m.who]+=1.2;else s[m.who]-=Math.min(r,2)*0.8;
+      if(tk.length<=2)s[m.who]+=0.4;});
+  }else{ // imposter bot: does not know the word, judges by agreement with others
+    const freq=new Map();
+    msgs.forEach(m=>{if(m.who===me)return;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>freq.set(x,(freq.get(x)||0)+1));});
+    msgs.forEach(m=>{if(m.who===me)return;let c=0;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>{c+=Math.max(0,(freq.get(x)||0)-1);});s[m.who]+=0.6-0.6*c;});
+  }
+  return s;
+}
+function botVotes(msgs,n,imps,hi,set,diff,rnd){
+  const v=Array(n).fill(-1);
+  for(let b=0;b<n;b++){
+    if(b===hi)continue;
+    const s=suspicion(msgs,n,b,imps.includes(b)?null:set),nz=noiseFor(diff);
+    let best=-1,bv=-1e9;
+    for(let p=0;p<n;p++){if(p===b)continue;const val=s[p]+(rnd()-0.5)*nz;if(val>bv){bv=val;best=p;}}
+    v[b]=best;
+  }
+  return v;
+}
+// c: {lang,isImp,entry,clue,msgs,me,round,used:Set}
+function botLine(c,rnd){
+  const hi=c.lang==='hi',P=a=>pick(a,rnd);
+  if(!c.isImp){
+    const at=assocTerms(c.entry),list=(hi&&at.hi.length)?at.hi:at.en;
+    const free=list.filter(x=>!c.used.has(x.toLowerCase()));
+    const a=P(free.length?free:list);c.used.add(a.toLowerCase());
+    return hi?P([a+' से जुड़ा है','इसमें '+a+' होता है','मुझे '+a+' याद आता है',a+' का चक्कर है इसमें',a+' सोचो, समझ आ जाएगा'])
+             :P([a+' se related hai','Isme '+a+' hota hai','Mujhe '+a+' yaad aata hai','It has something to do with '+a,'Think '+a+", you'll get it",'Yaar '+a+' ka scene hai isme']);
+  }
+  const toks=[];
+  c.msgs.forEach(m=>{if(m.who!==c.me)tokens(m.text).filter(w=>w.length>=3&&!STOP.has(w)).forEach(w=>toks.push(w));});
+  const x=rnd(),hasClue=c.clue&&c.clue!=='?',pv=c.diff==='easy'?.5:c.diff==='hard'?.12:.28;
+  let mode=c.round<=1?(x<pv?'vague':'clue'):(x<pv?'vague':x<pv+.4?'echo':'clue');
+  if(mode==='echo'&&!toks.length)mode='vague';
+  if(mode==='clue'&&!hasClue)mode='vague';
+  if(mode==='echo'){const w=P(toks);
+    return hi?P(['हाँ '+w+' वाली बात सही है',w+' तो है ही','मुझे भी '+w+' ही लग रहा है']):P(['Haan '+w+' wali baat sahi hai',w+' toh hai hi','Mujhe bhi '+w+' hi lag raha hai']);}
+  if(mode==='clue'){const w=c.clue;
+    return hi?P([w+' जैसा कुछ है',w+' से जुड़ा लगता है','मुझे इसमें '+w+' दिखता है']):P([w+' jaisa kuch hai',w+' se related lagta hai','Mujhe '+w+' dikh raha hai isme']);}
+  return hi?P(['यह तो सबको पता है','बहुत आम चीज़ है','हाँ हाँ, आसान है','बाकी लोगों से सहमत हूँ','थोड़ा और साफ़ बोलो यार','हम्म, दिलचस्प है'])
+           :P(['Yeh toh sabko pata hai','Bahut common cheez hai','Haan haan, easy hai','Mujhe pehle se laga tha','I agree with the others','Thoda aur clear bolo yaar','Hmm interesting, aage badho']);
+}
+function botAccuseText(lang,name,rnd){
+  return lang==='hi'?pick(['मेरा वोट '+name+' पर है, बात साफ़ नहीं थी',name+' थोड़ा संदिग्ध लग रहा है',name+' ने कुछ अलग ही बोला, मुझे शक है'],rnd)
+                    :pick(['Mera vote '+name+' pe hai, uski baat clear nahi thi',name+' thoda suspicious lag raha hai',name+' ne kuch alag hi bola, mujhe shak hai'],rnd);
+}
+function botGuess(opts,msgs,imp,sets,diff,rnd){
+  const sc=opts.map(o=>sets[o]?msgs.filter(m=>m.who!==imp).reduce((a,m)=>a+relevance(m.text,sets[o]),0):0);
+  const mx=Math.max(...sc),rp=diff==='easy'?.5:diff==='hard'?.05:.25;
+  if(mx<=0||rnd()<rp)return pick(opts,rnd);
+  return pick(opts.filter((o,i)=>sc[i]===mx),rnd);
 }
 // LOGIC END
 
@@ -195,6 +372,7 @@ roomCode:'Room code',create:'Create room',join:'Join room',enterCode:'Enter room
 waitHost:'Waiting for the host to start…',copy:'Copy code',copied:'Code copied!',micOn:'🎤 Mic on',micOff:'🔇 Muted',voiceNA:'Voice chat is unavailable here. You can still play and talk another way.',
 onlineNA:'Online play needs the hosted or installed version of the game. Use Offline mode here.',connecting:'Connecting…',noRoom:'Room not found',roomFull:'Room is full or already playing',hostLeft:'The host left the game',
 share:'Share this code with your friends',inRoom:'In the room',leave:'Leave',toastCustom:'Add at least 4 custom words',toastName:'Enter your name and room code',playersMax:'Max {n} players',
+bots:'Play with Bots',botsSub:'Practice alone vs smart bots',botCount:'Bots',rounds:'Chat rounds',difficulty:'Bot level',easy:'Easy',normal:'Normal',hard:'Hard',typeHere:'Type your line…',yourTurn:'Your turn! Type a line.',skipTurn:'Skip turn',roundN:'Round {a}/{b}',you2:'You',botNote:'Bots read what you type, so describe the word without saying it.',
 waitNext:'Waiting for the host to start the next round…',you:'(you)',hostTag:'host',waitingOthers:'Waiting for others…'},
 hi:{
 tag:'कौन झूठ बोल रहा है?',offline:'ऑफ़लाइन खेलें',offlineSub:'एक फ़ोन, सबके बीच घुमाएँ',online:'ऑनलाइन खेलें',onlineSub:'रूम कोड + वॉइस चैट',
@@ -214,6 +392,7 @@ roomCode:'रूम कोड',create:'रूम बनाएँ',join:'रू�
 waitHost:'होस्ट के शुरू करने का इंतज़ार…',copy:'कोड कॉपी करें',copied:'कोड कॉपी हो गया!',micOn:'🎤 माइक चालू',micOff:'🔇 म्यूट',voiceNA:'यहाँ वॉइस चैट उपलब्ध नहीं है। आप खेल सकते हैं और दूसरे तरीक़े से बात कर सकते हैं।',
 onlineNA:'ऑनलाइन खेलने के लिए गेम का होस्ट किया हुआ या इंस्टॉल किया हुआ वर्शन चाहिए। यहाँ ऑफ़लाइन मोड चुनें।',connecting:'जुड़ रहे हैं…',noRoom:'रूम नहीं मिला',roomFull:'रूम भरा है या खेल चल रहा है',hostLeft:'होस्ट खेल छोड़कर चला गया',
 share:'यह कोड अपने दोस्तों को भेजें',inRoom:'रूम में',leave:'छोड़ें',toastCustom:'कम से कम 4 अपने शब्द डालें',toastName:'नाम और रूम कोड डालें',playersMax:'ज़्यादा से ज़्यादा {n} खिलाड़ी',
+bots:'बॉट्स के साथ खेलें',botsSub:'अकेले, स्मार्ट बॉट्स के साथ अभ्यास',botCount:'बॉट्स',rounds:'चैट राउंड',difficulty:'बॉट का स्तर',easy:'आसान',normal:'सामान्य',hard:'कठिन',typeHere:'अपनी बात लिखें…',yourTurn:'आपकी बारी! एक लाइन लिखें।',skipTurn:'बारी छोड़ें',roundN:'राउंड {a}/{b}',you2:'आप',botNote:'बॉट्स आपकी लिखी बात पढ़ते हैं, इसलिए शब्द बोले बिना उसके बारे में बताओ।',
 waitNext:'होस्ट के अगला राउंड शुरू करने का इंतज़ार…',you:'(आप)',hostTag:'होस्ट',waitingOthers:'बाकी लोगों का इंतज़ार…'}
 };
 
@@ -221,12 +400,12 @@ waitNext:'होस्ट के अगला राउंड शुरू क�
 const app=document.getElementById('app');
 const S={lang:'en',sound:true,mode:null,screen:'home',
   set:{players:5,imps:1,secs:180,cat:'all',hint:true,guess:true},
-  names:[],customText:'',used:new Set(),G:null,R:null,joinCode:'',myName:'',howOpen:false};
+  names:[],customText:'',used:new Set(),G:null,R:null,B:null,fast:false,bot:{n:3,rounds:2,diff:'normal',name:''},joinCode:'',myName:'',howOpen:false};
 try{const sv=JSON.parse(localStorage.getItem('imposter-v1')||'{}');
   if(sv.lang)S.lang=sv.lang;if(typeof sv.sound==='boolean')S.sound=sv.sound;
   if(sv.set)Object.assign(S.set,sv.set);if(Array.isArray(sv.names))S.names=sv.names;
-  if(sv.customText)S.customText=sv.customText;if(sv.myName)S.myName=sv.myName;}catch(e){}
-function save(){try{localStorage.setItem('imposter-v1',JSON.stringify({lang:S.lang,sound:S.sound,set:S.set,names:S.names,customText:S.customText,myName:S.myName}));}catch(e){}}
+  if(sv.customText)S.customText=sv.customText;if(sv.myName)S.myName=sv.myName;if(sv.bot)Object.assign(S.bot,sv.bot);}catch(e){}
+function save(){try{localStorage.setItem('imposter-v1',JSON.stringify({lang:S.lang,sound:S.sound,set:S.set,names:S.names,customText:S.customText,myName:S.myName,bot:S.bot}));}catch(e){}}
 function t(k,v){let s=(T[S.lang]&&T[S.lang][k])??T.en[k]??k;if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function catName(k){return k==='all'?t('all'):k==='custom'?t('custom'):CATS[k][S.lang];}
@@ -248,6 +427,7 @@ function home(){
   <div class="emoji center pop" style="margin:4px 0">🕵️</div>
   <button class="btn yellow" onclick="A.go('offline')">📱 ${t('offline')}<small>${t('offlineSub')}</small></button>
   <button class="btn pink" onclick="A.go('online')">🌐 ${t('online')}<small>${t('onlineSub')}</small></button>
+  <button class="btn cyan" onclick="A.go('bots')">🤖 ${t('bots')}<small>${t('botsSub')}</small></button>
   <button class="btn ghost" onclick="A.how()">❓ ${t('how')}</button>
   <div class="card"><div class="tog"><span>🔊 ${t('sound')}</span><button class="sw ${S.sound?'on':''}" onclick="A.toggleSound()"></button></div></div>
   ${langBar()}
@@ -367,7 +547,7 @@ function renderResult(d,opt){
   const win=d.decentsWin;
   const impNames=d.imps.map(i=>esc(d.names[i])).join(', ');
   let sub='';
-  if(d.tie)sub=t('tie');else if(d.guess)sub=d.guess.ok?t('guessRight'):t('guessWrong');
+  if(d.tie)sub=t('tie');else if(d.guess)sub=(d.guess.ok?t('guessRight'):t('guessWrong'))+' ('+esc(d.guess.word)+')';
   view(`<div class="card center pop" style="border-color:${win?'var(--green)':'var(--red)'}"><div class="emoji">${win?'🎉':'😈'}</div><h2 style="font-size:34px;color:${win?'var(--green)':'var(--red)'}">${win?t('decWin'):t('impWin')}</h2>${sub?`<div class="muted">${sub}</div>`:''}</div>
   <div class="card center"><div class="muted">${d.imps.length>1?t('impWerePl'):t('impWere')}</div><div class="big" style="color:var(--red)">${impNames}</div>
   <div class="muted" style="margin-top:8px">${t('theWord')}</div><div class="big" style="color:var(--yellow)">${esc(d.word)}</div></div>
@@ -619,14 +799,108 @@ function clientMsg(m,conn,markJoined,code){
   }
 }
 
+
+/* ============ BOT MODE ============ */
+const BOT_NAMES=['Rohan','Priya','Aarav','Meera','Kabir','Zoya','Dev','Anaya','Ishaan','Tara'];
+const BOT_AV=['🐯','🦊','🐼','🐸','🦉','🐙','🐵','🦄'];
+function botDelay(){return S.fast?5:900+Math.random()*1300;}
+function botSetup(){
+  S.mode='bots';S.screen='botsetup';
+  const b=S.bot,st=S.set,cats=['all',...Object.keys(CATS),'custom'];
+  view(`<div class="top"><button class="chip" onclick="A.home()">← ${t('back')}</button>${langBar()}</div><h2>🤖 ${t('bots')}</h2>
+  <div class="card muted">${t('botNote')}</div>
+  <div class="card"><h3>${t('yourName')}</h3><input type="text" maxlength="14" value="${esc(b.name||'')}" oninput="A.bname(this.value)" placeholder="${t('you2')}"></div>
+  <div class="card"><h3>${t('botCount')}</h3><div class="stepper"><button onclick="A.bn(-1)">−</button><b>${b.n}</b><button onclick="A.bn(1)">+</button></div></div>
+  <div class="card"><h3>${t('rounds')}</h3><div class="chips">${[2,3].map(n=>`<button class="chip ${b.rounds===n?'on':''}" onclick="A.brounds(${n})">${n}</button>`).join('')}</div></div>
+  <div class="card"><h3>${t('difficulty')}</h3><div class="chips">${['easy','normal','hard'].map(d=>`<button class="chip ${b.diff===d?'on':''}" onclick="A.diff('${d}')">${t(d)}</button>`).join('')}</div></div>
+  <div class="card"><h3>${t('category')}</h3><div class="chips">${cats.map(c=>`<button class="chip ${st.cat===c?'on':''}" onclick="A.cat('${c}')">${catIcon(c)} ${catName(c)}</button>`).join('')}</div>
+  ${st.cat==='custom'?`<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">${t('customHelp')}</div><textarea oninput="A.ct(this.value)" placeholder="${esc(t('customPh'))}">${esc(S.customText)}</textarea></div>`:''}</div>
+  <div class="card"><div class="tog"><span>${t('hint')}</span><button class="sw ${st.hint?'on':''}" onclick="A.tog('hint')"></button></div>
+  <div class="tog"><span>${t('guessOpt')}</span><button class="sw ${st.guess?'on':''}" onclick="A.tog('guess')"></button></div></div>
+  <button class="btn green" onclick="A.startBots()">▶ ${t('start')}</button>`);
+}
+function startBots(){
+  const b=S.bot,st=S.set;
+  if(st.cat==='custom'&&entriesFor('custom',S.lang,S.customText).length<4){toast(t('toastCustom'));return;}
+  const entry=pickEntry();if(!entry)return;
+  const n=b.n+1,pool=shuffle(BOT_NAMES,Math.random).slice(0,b.n);
+  const hi=Math.floor(Math.random()*n),me=(b.name||'').trim()||t('you2');
+  const names=[];let k=0;for(let i=0;i<n;i++)names.push(i===hi?me:pool[k++]);
+  const r=newRound(n,1,entry,Math.random);
+  const turns=[];for(let q=0;q<b.rounds;q++)for(let i=0;i<n;i++)turns.push((r.first+i)%n);
+  const optEntries={};entriesFor(st.cat==='custom'?'custom':(entry.cat||'all'),S.lang,S.customText).forEach(e=>{optEntries[e.w]=e;});
+  S.B={names,hi,r,entry,msgs:[],step:0,turns,cur:r.first,round:1,token:Math.random(),pool:guessPool(entry),set:assocSet(entry),used:new Set(),optEntries,phase:'reveal'};
+  save();botReveal();
+}
+function botReveal(){
+  const B=S.B,isImp=B.r.imps.includes(B.hi);
+  buzz(isImp?[60,40,60]:30);beep(isImp?220:660,.15);
+  view(`<div class="center muted" style="font-size:18px">${esc(B.names[B.hi])}</div>${roleCard(isImp,B.r.word,clueText(B.entry))}
+  <div class="card center muted">${t('firstSpeaker',{n:'<b style="color:var(--yellow)">'+esc(B.names[B.r.first])+'</b>'})}</div>
+  <button class="btn green" onclick="A.botGo()">💬 ${t('hideLast')}</button>`);
+}
+function botChatHTML(B){
+  return B.msgs.map(m=>{const me=m.who===B.hi;return `<div class="msg ${me?'me':''}"><div class="av">${me?'🧑':BOT_AV[m.who%BOT_AV.length]}</div><div class="bub"><b>${esc(B.names[m.who])}</b>${esc(m.text)}</div></div>`;}).join('');
+}
+function botChatView(kind){
+  const B=S.B;if(!B)return;
+  let extra='',bottom='';
+  if(kind==='typing')extra=`<div class="msg"><div class="av">${BOT_AV[B.cur%BOT_AV.length]}</div><div class="bub typing"><b>${esc(B.names[B.cur])}</b><span></span><span></span><span></span></div></div>`;
+  if(kind==='input')bottom=`<div class="card center muted">🎤 ${t('yourTurn')}</div><div class="sendrow"><input type="text" id="cm" maxlength="90" placeholder="${esc(t('typeHere'))}" onkeydown="if(event.key==='Enter')A.say()"><button class="btn cyan" onclick="A.say()">➤</button></div><button class="btn ghost" onclick="A.skip()">${t('skipTurn')}</button>`;
+  if(kind==='vote')bottom=`<div class="card center"><h2>🗳 ${t('voteOnline')}</h2></div><div class="grid">${B.names.map((n,i)=>i===B.hi?'':`<button class="pbtn" onclick="A.botVote(${i})">${esc(n)}</button>`).join('')}</div>`;
+  view(`<div class="top"><button class="chip" onclick="A.home()">← ${t('leave')}</button><span class="chip on">${t('roundN',{a:B.round,b:S.bot.rounds})}</span></div><div class="chat">${botChatHTML(B)}${extra}</div>${bottom}`);
+  window.scrollTo(0,document.body.scrollHeight);
+  if(kind==='input'){try{const el=document.getElementById('cm');el&&el.focus();}catch(e){}}
+}
+function botNext(){
+  const B=S.B;if(!B)return;const tk=B.token;
+  if(B.step>=B.turns.length){botAccuse();return;}
+  const cur=B.turns[B.step];B.cur=cur;B.round=Math.floor(B.step/B.names.length)+1;B.phase='chat';
+  if(cur===B.hi){botChatView('input');return;}
+  botChatView('typing');
+  setTimeout(()=>{
+    if(S.B!==B||B.token!==tk)return;
+    const text=botLine({lang:S.lang,isImp:B.r.imps.includes(cur),entry:B.entry,clue:clueText(B.entry),msgs:B.msgs,me:cur,round:B.round,used:B.used,diff:S.bot.diff},Math.random);
+    B.msgs.push({who:cur,text});B.step++;beep(520,.05);botNext();
+  },botDelay());
+}
+function botAccuse(){
+  const B=S.B,tk=B.token;B.phase='accuse';B.round=S.bot.rounds;
+  B.botVotes=botVotes(B.msgs,B.names.length,B.r.imps,B.hi,B.set,S.bot.diff,Math.random);
+  const bs=[];for(let i=0;i<B.names.length;i++)if(i!==B.hi)bs.push(i);
+  const speakers=shuffle(bs,Math.random).slice(0,Math.min(3,bs.length));let k=0;
+  const one=()=>{
+    if(S.B!==B||B.token!==tk)return;
+    if(k>=speakers.length){B.phase='vote';botChatView('vote');return;}
+    const b=speakers[k++];B.cur=b;botChatView('typing');
+    setTimeout(()=>{if(S.B!==B||B.token!==tk)return;B.msgs.push({who:b,text:botAccuseText(S.lang,B.names[B.botVotes[b]],Math.random)});one();},botDelay());
+  };
+  one();
+}
+function botVoteDone(i){
+  const B=S.B;if(!B||B.phase!=='vote')return;B.phase='done';
+  const votes=B.botVotes.slice();votes[B.hi]=i;B.votes=votes;
+  const tl=tally(votes,B.names.length,B.r.imps);B.tl=tl;
+  const finish=g=>renderResult(buildResult(B.names,B.r,tl,g),{again:true,onAgain:()=>startBots(),onHome:()=>{S.B=null;home();}});
+  if(tl.caught&&S.set.guess){
+    const opts=guessOptions(B.r.word,B.pool,Math.random);
+    if(B.r.imps.includes(B.hi))guessView(opts,w=>finish({word:w,ok:w===B.r.word}));
+    else{
+      const sets={};opts.forEach(o=>{const e=B.optEntries[o];if(e)sets[o]=assocSet(e);});
+      const g=botGuess(opts,B.msgs,B.r.imps[0],sets,S.bot.diff,Math.random);
+      finish({word:g,ok:g===B.r.word});
+    }
+  }else finish(null);
+}
+
 /* ============ ACTIONS ============ */
 const A={
-  go(m){if(m==='offline')offlineSetup();else onlineHome();},
-  home(){netClose();home();},
+  go(m){if(m==='offline')offlineSetup();else if(m==='bots')botSetup();else onlineHome();},
+  home(){S.B=null;netClose();home();},
   how(){S.howOpen=!S.howOpen;home();},
   toggleSound(){S.sound=!S.sound;save();home();},
   setLang(l){S.lang=l;save();const sc=S.screen;
-    if(sc==='home')home();else if(sc==='setup')offlineSetup();else if(sc==='onhome')onlineHome();else if(S.R&&S.R.phase==='lobby'&&!S.G)lobbyView();},
+    if(sc==='home')home();else if(sc==='setup')offlineSetup();else if(sc==='onhome')onlineHome();else if(sc==='botsetup')botSetup();else if(S.R&&S.R.phase==='lobby'&&!S.G)lobbyView();},
   pl(d){const L=limits('offline');S.set.players=Math.min(L.max,Math.max(L.min,S.set.players+d));
     if(S.set.players===L.max&&d>0&&false)toast(t('playersMax',{n:L.max}));save();offlineSetup();},
   nm(i,v){S.names[i]=v;save();},
@@ -651,11 +925,23 @@ const A={
     if(R.role==='host'){R.ready[0]=true;waitView(t('waitingOthers'));hostCheckReady();}
     else{netSend(R.conn,{t:'ready'});waitView(t('waitingOthers'));}},
   onlineVote(i){buzz(20);if(S._vcb)S._vcb(i);},
-  onlineGuess(w){if(S._gcb)S._gcb(w);}
+  onlineGuess(w){if(S._gcb)S._gcb(w);},
+  bname(v){S.bot.name=v;save();},
+  bn(d){S.bot.n=Math.min(6,Math.max(2,S.bot.n+d));save();botSetup();},
+  brounds(n){S.bot.rounds=n;save();botSetup();},
+  diff(d){S.bot.diff=d;save();botSetup();},
+  startBots,
+  botGo(){botNext();},
+  say(txt){const B=S.B;if(!B||B.phase!=='chat'||B.cur!==B.hi)return;
+    let v=txt;if(v===undefined){const el=document.getElementById('cm');v=el?el.value:'';}
+    v=String(v||'').trim().slice(0,90);if(!v){toast(t('typeHere'));return;}
+    B.msgs.push({who:B.hi,text:v});B.step++;buzz(15);botNext();},
+  skip(){const B=S.B;if(!B||B.phase!=='chat'||B.cur!==B.hi)return;B.msgs.push({who:B.hi,text:'…'});B.step++;botNext();},
+  botVote(i){botVoteDone(i);}
 };
 function refreshSettings(){
   const sy=window.scrollY;
-  if(S.screen==='setup'&&!S.R)offlineSetup();else if(S.R&&S.R.phase==='lobby')lobbyView();
+  if(S.screen==='botsetup')botSetup();else if(S.screen==='setup'&&!S.R)offlineSetup();else if(S.R&&S.R.phase==='lobby')lobbyView();
   window.scrollTo(0,sy);
 }
 window.A=A;
