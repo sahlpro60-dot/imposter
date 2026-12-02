@@ -84,6 +84,44 @@ textarea{min-height:96px;resize:vertical}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .warn{background:rgba(255,210,63,.15);border:2px solid rgba(255,210,63,.5);border-radius:16px;padding:10px 14px;font-size:15px}
 a{color:var(--cyan)}
+#app{position:relative;z-index:1}
+.bgfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bgfx i{position:absolute;border-radius:50%;filter:blur(48px);opacity:.33;animation:drift 16s ease-in-out infinite alternate;will-change:transform}
+.bgfx i:nth-child(1){width:240px;height:240px;background:#ff4fa3;left:-60px;top:12%}
+.bgfx i:nth-child(2){width:300px;height:300px;background:#37e6e0;right:-110px;top:46%;animation-duration:20s}
+.bgfx i:nth-child(3){width:220px;height:220px;background:#ffd23f;left:30%;bottom:-90px;animation-duration:18s}
+@keyframes drift{to{transform:translate(40px,-60px) scale(1.15)}}
+.flip{animation:flipin .65s cubic-bezier(.2,.9,.3,1) both;transform-origin:center}
+@keyframes flipin{from{transform:perspective(700px) rotateY(95deg);opacity:0}to{transform:perspective(700px) rotateY(0);opacity:1}}
+.av.speak{animation:ring 1s infinite;border-color:var(--cyan)}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(55,230,224,.75)}100%{box-shadow:0 0 0 14px rgba(55,230,224,0)}}
+.btn.listening{animation:lis 1s infinite}
+@keyframes lis{50%{box-shadow:0 0 0 8px rgba(255,79,163,.45),0 6px 0 rgba(0,0,0,.28)}}
+.stage{position:relative;min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;border-radius:24px}
+.spot{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.2),transparent 58%)}
+.sline{z-index:2;font-size:22px;font-weight:700;opacity:.9}
+.scards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;z-index:2}
+.suspect{width:150px;padding:18px 10px;background:#1b1030;border:3px solid var(--line);border-radius:20px;text-align:center;animation:pop .5s both}
+.sav{font-size:64px;line-height:1.1}.sname{font-weight:800;font-size:22px;word-break:break-word}
+.scards.hit .suspect{animation:crack .55s both;border-color:var(--red);filter:grayscale(.55)}
+.scards.dodge .suspect{animation:dodge .7s both;border-color:var(--green)}
+@keyframes crack{0%{transform:none}20%{transform:translateX(-12px) rotate(-4deg)}40%{transform:translateX(12px) rotate(4deg)}60%{transform:translateX(-8px)}100%{transform:none}}
+@keyframes dodge{0%{transform:none}40%{transform:translateX(80px) rotate(10deg)}100%{transform:none}}
+.dagger{position:absolute;left:50%;top:44%;z-index:3;opacity:0;transform:translate(-150vw,-20vh) rotate(-20deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.dagger.go{animation:throwd .38s cubic-bezier(.3,.7,.3,1) forwards}
+@keyframes throwd{0%{opacity:1;transform:translate(-110vw,-20vh) rotate(-20deg)}100%{opacity:1;transform:translate(-125px,-20px) rotate(0)}}
+.stamp{position:absolute;bottom:12%;z-index:4;font-size:44px;font-weight:800;padding:4px 18px;border:5px solid;border-radius:12px;transform:rotate(-8deg) scale(3);opacity:0;background:rgba(0,0,0,.35)}
+.stamp.show{animation:stampin .35s forwards}
+.stamp.red{color:var(--red);border-color:var(--red)}.stamp.green{color:var(--green);border-color:var(--green)}
+@keyframes stampin{to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.flash{position:absolute;inset:0;background:#ff1f2d;opacity:0;z-index:5;pointer-events:none}
+.flash.on{animation:flashr .55s}
+@keyframes flashr{0%{opacity:.55}100%{opacity:0}}
+body.shake{animation:bshake .5s}
+@keyframes bshake{0%,100%{transform:none}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(6px,3px)}}
+.banner{font-size:22px;font-weight:700;text-align:center;line-height:1.35}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
 .chat{display:flex;flex-direction:column;min-height:34vh}
 .msg{display:flex;gap:8px;align-items:flex-end;margin:6px 0}
 .msg.me{flex-direction:row-reverse}
@@ -296,13 +334,13 @@ function noiseFor(diff){return diff==='easy'?5:diff==='hard'?1.5:3;}
 function suspicion(msgs,n,me,set){
   const s=Array(n).fill(0);
   if(set){
-    msgs.forEach(m=>{if(m.who===me)return;const tk=tokens(m.text),r=relevance(m.text,set);
+    msgs.forEach(m=>{if(m.who===me||m.skip)return;const tk=tokens(m.text),r=relevance(m.text,set);
       if(r===0)s[m.who]+=1.2;else s[m.who]-=Math.min(r,2)*0.8;
       if(tk.length<=2)s[m.who]+=0.4;});
   }else{ // imposter bot: does not know the word, judges by agreement with others
     const freq=new Map();
-    msgs.forEach(m=>{if(m.who===me)return;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>freq.set(x,(freq.get(x)||0)+1));});
-    msgs.forEach(m=>{if(m.who===me)return;let c=0;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>{c+=Math.max(0,(freq.get(x)||0)-1);});s[m.who]+=0.6-0.6*c;});
+    msgs.forEach(m=>{if(m.who===me||m.skip)return;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>freq.set(x,(freq.get(x)||0)+1));});
+    msgs.forEach(m=>{if(m.who===me||m.skip)return;let c=0;new Set(tokens(m.text).filter(x=>!STOP.has(x))).forEach(x=>{c+=Math.max(0,(freq.get(x)||0)-1);});s[m.who]+=0.6-0.6*c;});
   }
   return s;
 }
@@ -337,7 +375,7 @@ function botLine(c,rnd){
     return hi?P(['हाँ '+w+' वाली बात सही है',w+' तो है ही','मुझे भी '+w+' ही लग रहा है']):P(['Haan '+w+' wali baat sahi hai',w+' toh hai hi','Mujhe bhi '+w+' hi lag raha hai']);}
   if(mode==='clue'){const w=c.clue;
     return hi?P([w+' जैसा कुछ है',w+' से जुड़ा लगता है','मुझे इसमें '+w+' दिखता है']):P([w+' jaisa kuch hai',w+' se related lagta hai','Mujhe '+w+' dikh raha hai isme']);}
-  return hi?P(['यह तो सबको पता है','बहुत आम चीज़ है','हाँ हाँ, आसान है','बाकी लोगों से सहमत हूँ','थोड़ा और साफ़ बोलो यार','हम्म, दिलचस्प है'])
+  return hi?P(['यह तो सबको पता है','बहुत साधारण चीज़ है','हाँ हाँ, आसान है','बाकी लोगों से सहमत हूँ','थोड़ा और साफ़ बोलो यार','हम्म, दिलचस्प है'])
            :P(['Yeh toh sabko pata hai','Bahut common cheez hai','Haan haan, easy hai','Mujhe pehle se laga tha','I agree with the others','Thoda aur clear bolo yaar','Hmm interesting, aage badho']);
 }
 function botAccuseText(lang,name,rnd){
@@ -349,6 +387,24 @@ function botGuess(opts,msgs,imp,sets,diff,rnd){
   const mx=Math.max(...sc),rp=diff==='easy'?.5:diff==='hard'?.05:.25;
   if(mx<=0||rnd()<rp)return pick(opts,rnd);
   return pick(opts.filter((o,i)=>sc[i]===mx),rnd);
+}
+
+function paceMs(len,speed,rnd){
+  const r={fast:[1500,2600],normal:[2800,4300],slow:[4800,7200]}[speed]||[2800,4300];
+  return Math.round(r[0]+rnd()*(r[1]-r[0])+Math.min(len,110)*30);
+}
+// wraps a bot's core line with a reaction to the previous speaker and a hand-off to the next one
+function botTurnText(core,c,rnd){
+  const hi=c.lang==='hi',P=a=>pick(a,rnd),parts=[];
+  if(c.prevName&&rnd()<(c.reactP==null?.45:c.reactP))
+    parts.push(hi?P([c.prevName+' की बात में दम है।','हम्म '+c.prevName+', दिलचस्प।',c.prevName+' ने सही पकड़ा।'])
+                 :P([c.prevName+' ki baat mein dum hai.','Hmm '+c.prevName+', interesting.',c.prevName+' ne achha point diya.']));
+  parts.push(core.replace(/[.!?।]*$/,'')+(hi?'।':'.'));
+  if(c.isLast)parts.push(hi?'चलो, अब वोट करते हैं।':'Chalo, ab vote karte hain.');
+  else if(c.nextName)parts.push(hi
+    ?P([c.nextName+', अब '+(c.nextHuman?'आप':'तुम')+' बोलो।','चलो '+c.nextName+', '+(c.nextHuman?'आपकी':'तुम्हारी')+' बारी।'])
+    :P([c.nextName+', ab '+(c.nextHuman?'aap':'tum')+' bolo.','Chalo '+c.nextName+', '+(c.nextHuman?'aapki':'tumhari')+' baari.',c.nextName+', your turn now.']));
+  return parts.join(' ');
 }
 // LOGIC END
 
@@ -372,7 +428,7 @@ roomCode:'Room code',create:'Create room',join:'Join room',enterCode:'Enter room
 waitHost:'Waiting for the host to start…',copy:'Copy code',copied:'Code copied!',micOn:'🎤 Mic on',micOff:'🔇 Muted',voiceNA:'Voice chat is unavailable here. You can still play and talk another way.',
 onlineNA:'Online play needs the hosted or installed version of the game. Use Offline mode here.',connecting:'Connecting…',noRoom:'Room not found',roomFull:'Room is full or already playing',hostLeft:'The host left the game',
 share:'Share this code with your friends',inRoom:'In the room',leave:'Leave',toastCustom:'Add at least 4 custom words',toastName:'Enter your name and room code',playersMax:'Max {n} players',
-bots:'Play with Bots',botsSub:'Practice alone vs smart bots',botCount:'Bots',rounds:'Chat rounds',difficulty:'Bot level',easy:'Easy',normal:'Normal',hard:'Hard',typeHere:'Type your line…',yourTurn:'Your turn! Type a line.',skipTurn:'Skip turn',roundN:'Round {a}/{b}',you2:'You',botNote:'Bots read what you type, so describe the word without saying it.',humans:'Human players',humansHelp:'Friends on this phone',totalPlayers:'Total players: {n}',passVote:'Pass the phone to {n} to vote',passGuess:'{n}, guess the word (others look away!)',ready:"I'm ready",
+bots:'Play with Bots',botsSub:'Practice alone vs smart bots',botCount:'Bots',rounds:'Chat rounds',difficulty:'Bot level',easy:'Easy',normal:'Normal',hard:'Hard',typeHere:'Type your line…',yourTurn:'Your turn! Type a line.',skipTurn:'Skip turn',roundN:'Round {a}/{b}',you2:'You',botNote:'Bots read what you type, so describe the word without saying it.',speed:'Bot speed',fast:'Fast',slow:'Slow',botVoice:'Bots speak aloud',micTap:'🎤 Tap and speak',listening:'🔴 Listening… tap to stop',saidAloud:'🗣️ I said it out loud',noSR:'Voice typing needs Chrome and internet. Please type instead.',micDenied:'Allow the microphone to talk to the bots.',skip:'Skip',revCount:'Counting the votes…',stampCaught:'CAUGHT!',stampEsc:'ESCAPED!',sendIt:'Send',humans:'Human players',humansHelp:'Friends on this phone',totalPlayers:'Total players: {n}',passVote:'Pass the phone to {n} to vote',passGuess:'{n}, guess the word (others look away!)',ready:"I'm ready",
 waitNext:'Waiting for the host to start the next round…',you:'(you)',hostTag:'host',waitingOthers:'Waiting for others…'},
 hi:{
 tag:'कौन झूठ बोल रहा है?',offline:'ऑफ़लाइन खेलें',offlineSub:'एक फ़ोन, सबके बीच घुमाएँ',online:'ऑनलाइन खेलें',onlineSub:'रूम कोड + वॉइस चैट',
@@ -392,7 +448,7 @@ roomCode:'रूम कोड',create:'रूम बनाएँ',join:'रू�
 waitHost:'होस्ट के शुरू करने का इंतज़ार…',copy:'कोड कॉपी करें',copied:'कोड कॉपी हो गया!',micOn:'🎤 माइक चालू',micOff:'🔇 म्यूट',voiceNA:'यहाँ वॉइस चैट उपलब्ध नहीं है। आप खेल सकते हैं और दूसरे तरीक़े से बात कर सकते हैं।',
 onlineNA:'ऑनलाइन खेलने के लिए गेम का होस्ट किया हुआ या इंस्टॉल किया हुआ वर्शन चाहिए। यहाँ ऑफ़लाइन मोड चुनें।',connecting:'जुड़ रहे हैं…',noRoom:'रूम नहीं मिला',roomFull:'रूम भरा है या खेल चल रहा है',hostLeft:'होस्ट खेल छोड़कर चला गया',
 share:'यह कोड अपने दोस्तों को भेजें',inRoom:'रूम में',leave:'छोड़ें',toastCustom:'कम से कम 4 अपने शब्द डालें',toastName:'नाम और रूम कोड डालें',playersMax:'ज़्यादा से ज़्यादा {n} खिलाड़ी',
-bots:'बॉट्स के साथ खेलें',botsSub:'अकेले, स्मार्ट बॉट्स के साथ अभ्यास',botCount:'बॉट्स',rounds:'चैट राउंड',difficulty:'बॉट का स्तर',easy:'आसान',normal:'सामान्य',hard:'कठिन',typeHere:'अपनी बात लिखें…',yourTurn:'आपकी बारी! एक लाइन लिखें।',skipTurn:'बारी छोड़ें',roundN:'राउंड {a}/{b}',you2:'आप',botNote:'बॉट्स आपकी लिखी बात पढ़ते हैं, इसलिए शब्द बोले बिना उसके बारे में बताओ।',humans:'इंसान खिलाड़ी',humansHelp:'इसी फ़ोन पर दोस्त',totalPlayers:'कुल खिलाड़ी: {n}',passVote:'वोट के लिए फ़ोन {n} को दें',passGuess:'{n}, शब्द बताओ (बाकी नज़र हटाएँ!)',ready:'मैं तैयार हूँ',
+bots:'बॉट्स के साथ खेलें',botsSub:'अकेले, स्मार्ट बॉट्स के साथ अभ्यास',botCount:'बॉट्स',rounds:'चैट राउंड',difficulty:'बॉट का स्तर',easy:'आसान',normal:'सामान्य',hard:'कठिन',typeHere:'अपनी बात लिखें…',yourTurn:'आपकी बारी! एक लाइन लिखें।',skipTurn:'बारी छोड़ें',roundN:'राउंड {a}/{b}',you2:'आप',botNote:'बॉट्स आपकी लिखी बात पढ़ते हैं, इसलिए शब्द बोले बिना उसके बारे में बताओ।',speed:'बॉट की रफ़्तार',fast:'तेज़',slow:'धीमा',botVoice:'बॉट बोलकर बताएँ',micTap:'🎤 टैप करके बोलें',listening:'🔴 सुन रहा हूँ… रोकने के लिए टैप करें',saidAloud:'🗣️ मैंने बोलकर बता दिया',noSR:'बोलकर लिखने के लिए Chrome और इंटरनेट चाहिए। कृपया टाइप करें।',micDenied:'बॉट्स से बात करने के लिए माइक की अनुमति दें।',skip:'छोड़ें',revCount:'वोट गिने जा रहे हैं…',stampCaught:'पकड़ा गया!',stampEsc:'बच निकला!',sendIt:'भेजें',humans:'इंसान खिलाड़ी',humansHelp:'इसी फ़ोन पर दोस्त',totalPlayers:'कुल खिलाड़ी: {n}',passVote:'वोट के लिए फ़ोन {n} को दें',passGuess:'{n}, शब्द बताओ (बाकी नज़र हटाएँ!)',ready:'मैं तैयार हूँ',
 waitNext:'होस्ट के अगला राउंड शुरू करने का इंतज़ार…',you:'(आप)',hostTag:'होस्ट',waitingOthers:'बाकी लोगों का इंतज़ार…'}
 };
 
@@ -400,12 +456,12 @@ waitNext:'होस्ट के अगला राउंड शुरू क�
 const app=document.getElementById('app');
 const S={lang:'en',sound:true,mode:null,screen:'home',
   set:{players:5,imps:1,secs:180,cat:'all',hint:true,guess:true},
-  names:[],customText:'',used:new Set(),G:null,R:null,B:null,fast:false,bot:{n:3,rounds:2,diff:'normal',hn:1,names:[]},joinCode:'',myName:'',howOpen:false};
+  names:[],customText:'',used:new Set(),G:null,R:null,B:null,fast:false,voice:true,listening:false,bot:{n:3,rounds:2,diff:'normal',speed:'normal',hn:1,names:[]},joinCode:'',myName:'',howOpen:false};
 try{const sv=JSON.parse(localStorage.getItem('imposter-v1')||'{}');
-  if(sv.lang)S.lang=sv.lang;if(typeof sv.sound==='boolean')S.sound=sv.sound;
+  if(sv.lang)S.lang=sv.lang;if(typeof sv.sound==='boolean')S.sound=sv.sound;if(typeof sv.voice==='boolean')S.voice=sv.voice;
   if(sv.set)Object.assign(S.set,sv.set);if(Array.isArray(sv.names))S.names=sv.names;
   if(sv.customText)S.customText=sv.customText;if(sv.myName)S.myName=sv.myName;if(sv.bot)Object.assign(S.bot,sv.bot);}catch(e){}
-function save(){try{localStorage.setItem('imposter-v1',JSON.stringify({lang:S.lang,sound:S.sound,set:S.set,names:S.names,customText:S.customText,myName:S.myName,bot:S.bot}));}catch(e){}}
+function save(){try{localStorage.setItem('imposter-v1',JSON.stringify({lang:S.lang,sound:S.sound,voice:S.voice,set:S.set,names:S.names,customText:S.customText,myName:S.myName,bot:S.bot}));}catch(e){}}
 function t(k,v){let s=(T[S.lang]&&T[S.lang][k])??T.en[k]??k;if(v)for(const x in v)s=s.replace('{'+x+'}',v[x]);return s;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function catName(k){return k==='all'?t('all'):k==='custom'?t('custom'):CATS[k][S.lang];}
@@ -494,8 +550,8 @@ function offlinePass(){
   <button class="btn cyan" onclick="A.showRole()">👁 ${t('tapReveal')}</button>`);
 }
 function roleCard(isImp,word,clue){
-  if(isImp)return `<div class="card reveal pop" style="border-color:var(--red)"><div class="emoji">🕵️</div><div class="imp">${t('impTitle')}</div>${clue?`<div class="muted" style="margin-top:6px">${t('yourClue')}</div><div class="word" style="font-size:38px">${esc(clue)}</div>`:`<div class="muted">${t('noClue')}</div>`}<div class="muted" style="margin-top:6px">${t('clueNote')}</div></div>`;
-  return `<div class="card reveal pop" style="border-color:var(--green)"><div class="muted">${t('yourWord')}</div><div class="word">${esc(word)}</div><div class="muted" style="margin-top:6px">${t('decentNote')}</div></div>`;
+  if(isImp)return `<div class="card reveal flip" style="border-color:var(--red)"><div class="emoji">🕵️</div><div class="imp">${t('impTitle')}</div>${clue?`<div class="muted" style="margin-top:6px">${t('yourClue')}</div><div class="word" style="font-size:38px">${esc(clue)}</div>`:`<div class="muted">${t('noClue')}</div>`}<div class="muted" style="margin-top:6px">${t('clueNote')}</div></div>`;
+  return `<div class="card reveal flip" style="border-color:var(--green)"><div class="muted">${t('yourWord')}</div><div class="word">${esc(word)}</div><div class="muted" style="margin-top:6px">${t('decentNote')}</div></div>`;
 }
 function offlineReveal(){
   const G=S.G,last=G.i===G.names.length-1,isImp=G.r.imps.includes(G.i);
@@ -542,7 +598,30 @@ function offlineResult(guess){
   const G=S.G;
   renderResult(buildResult(G.names,G.r,G.tl,guess),{again:true,onAgain:()=>newOfflineRound(G.names),onHome:()=>home()});
 }
-function renderResult(d,opt){
+let RV=null;
+function el(id){return document.getElementById(id);}
+function playReveal(d,done){
+  if(S.fast){done();return;}
+  const caught=d.caught&&!d.tie,tok=Math.random();RV={tok,done,fin:false};
+  const cards=d.imps.slice(0,3).map(i=>`<div class="suspect"><div class="sav">🕵️</div><div class="sname">${esc(d.names[i])}</div></div>`).join('');
+  view(`<div class="stage"><div class="spot"></div><div class="sline">${t('revCount')}</div><div class="scards" id="sc">${cards}</div>
+  <svg class="dagger" id="dg" viewBox="0 0 160 40" width="160" height="40"><polygon points="160,20 56,6 56,34" fill="#dfe8f1" stroke="#8aa0b4" stroke-width="2"/><rect x="46" y="3" width="10" height="34" rx="4" fill="#ffd23f"/><rect x="2" y="12" width="44" height="16" rx="8" fill="#8a3f1c"/></svg>
+  <div class="stamp ${caught?'red':'green'}" id="stp">${caught?t('stampCaught'):t('stampEsc')}</div><div class="flash" id="fl"></div></div>
+  <button class="btn ghost" onclick="A.skipReveal()">⏭ ${t('skip')}</button>`);
+  const at=(f,ms)=>setTimeout(()=>{if(RV&&RV.tok===tok&&!RV.fin){try{f();}catch(e){}}},ms);
+  at(()=>beep(200,.15),300);at(()=>beep(200,.15),900);at(()=>beep(260,.2),1500);
+  if(caught){
+    at(()=>{el('dg').classList.add('go');beep(900,.25,'sawtooth');},1700);
+    at(()=>{el('sc').classList.add('hit');el('fl').classList.add('on');el('stp').classList.add('show');document.body.classList.add('shake');beep(90,.35,'square');buzz([200,60,300]);},2150);
+    at(()=>document.body.classList.remove('shake'),2700);
+  }else{
+    at(()=>{el('sc').classList.add('dodge');el('stp').classList.add('show');beep(700,.1);setTimeout(()=>beep(500,.15),130);buzz(80);},1900);
+  }
+  at(()=>finishReveal(),4300);
+}
+function finishReveal(){if(!RV||RV.fin)return;RV.fin=true;try{document.body.classList.remove('shake');}catch(e){}const f=RV.done;RV=null;f();}
+function renderResult(d,opt){playReveal(d,()=>renderResultInner(d,opt));}
+function renderResultInner(d,opt){
   const max=Math.max(1,...d.counts);
   const win=d.decentsWin;
   const impNames=d.imps.map(i=>esc(d.names[i])).join(', ');
@@ -800,6 +879,45 @@ function clientMsg(m,conn,markJoined,code){
 }
 
 
+/* ============ VOICE ============ */
+const SR=(typeof window!=='undefined')&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+let SRI=null;
+function stopMic(){try{SRI&&SRI.stop();}catch(e){}SRI=null;S.listening=false;}
+function micUI(){try{const b=document.getElementById('micb');if(b){b.textContent=S.listening?t('listening'):t('micTap');b.classList.toggle('listening',S.listening);}}catch(e){}}
+function micStart(){
+  if(!SR){toast(t('noSR'));return;}
+  try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}
+  stopMic();
+  let r;try{r=new SR();}catch(e){toast(t('noSR'));return;}
+  r.lang=S.lang==='hi'?'hi-IN':'en-IN';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
+  SRI=r;S.listening=true;micUI();
+  r.onresult=ev=>{let txt='';for(let i=0;i<ev.results.length;i++)txt+=ev.results[i][0].transcript;const e=document.getElementById('cm');if(e)e.value=txt.slice(0,120);};
+  r.onerror=ev=>{S.listening=false;micUI();const c=ev&&ev.error;if(c==='not-allowed'||c==='service-not-allowed')toast(t('micDenied'));else if(c&&c!=='no-speech'&&c!=='aborted')toast(t('noSR'));};
+  r.onend=()=>{S.listening=false;micUI();};
+  try{r.start();}catch(e){S.listening=false;micUI();}
+}
+function pickVoice(idx){
+  try{
+    const vs=speechSynthesis.getVoices()||[],want=S.lang==='hi'?'hi':'en';
+    let l=vs.filter(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(want==='en'?'en-in':'hi'));
+    if(!l.length)l=vs.filter(v=>(v.lang||'').toLowerCase().startsWith(want));
+    return l.length?l[idx%l.length]:null;
+  }catch(e){return null;}
+}
+function speak(text,idx,cb){
+  let done=false;const fin=()=>{if(done)return;done=true;cb();};
+  if(S.fast||!S.voice||typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined'){setTimeout(fin,S.fast?5:Math.min(2800,text.length*28)+300);return;}
+  try{
+    stopMic();speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=S.lang==='hi'?'hi-IN':'en-IN';
+    const v=pickVoice(idx);if(v)u.voice=v;
+    u.pitch=[1,1.35,0.8,1.2,0.9,1.5,0.75,1.1][idx%8];u.rate=[1,1.05,0.95,1.1,1,0.92,1.04,0.98][idx%8];
+    u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+    setTimeout(fin,Math.max(6000,text.length*140));
+  }catch(e){setTimeout(fin,1200);}
+}
+
 /* ============ BOT MODE ============ */
 const BOT_NAMES=['Rohan','Priya','Aarav','Meera','Kabir','Zoya','Dev','Anaya','Ishaan','Tara'];
 const BOT_AV=['🐯','🦊','🐼','🐸','🦉','🐙','🐵','🦄'];
@@ -817,6 +935,8 @@ function botSetup(){
   <div class="names" style="margin-top:12px">${Array.from({length:b.hn},(_,i)=>`<input type="text" maxlength="14" value="${esc(b.names[i]||'')}" placeholder="${b.hn===1?t('you2'):t('playerN',{n:i+1})}" oninput="A.bname(${i},this.value)">`).join('')}</div></div>
   <div class="card"><h3>${t('botCount')}</h3><div class="between"><div class="stepper"><button onclick="A.bn(-1)">−</button><b>${b.n}</b><button onclick="A.bn(1)">+</button></div><span class="muted">${t('totalPlayers',{n:b.hn+b.n})}</span></div></div>
   <div class="card"><h3>${t('rounds')}</h3><div class="chips">${[2,3].map(n=>`<button class="chip ${b.rounds===n?'on':''}" onclick="A.brounds(${n})">${n}</button>`).join('')}</div></div>
+  <div class="card"><h3>${t('speed')}</h3><div class="chips">${['fast','normal','slow'].map(d=>`<button class="chip ${b.speed===d?'on':''}" onclick="A.speed('${d}')">${t(d)}</button>`).join('')}</div>
+  <div class="tog" style="margin-top:8px"><span>🔊 ${t('botVoice')}</span><button class="sw ${S.voice?'on':''}" onclick="A.voiceTog()"></button></div></div>
   <div class="card"><h3>${t('difficulty')}</h3><div class="chips">${['easy','normal','hard'].map(d=>`<button class="chip ${b.diff===d?'on':''}" onclick="A.diff('${d}')">${t(d)}</button>`).join('')}</div></div>
   <div class="card"><h3>${t('category')}</h3><div class="chips">${cats.map(c=>`<button class="chip ${st.cat===c?'on':''}" onclick="A.cat('${c}')">${catIcon(c)} ${catName(c)}</button>`).join('')}</div>
   ${st.cat==='custom'?`<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">${t('customHelp')}</div><textarea oninput="A.ct(this.value)" placeholder="${esc(t('customPh'))}">${esc(S.customText)}</textarea></div>`:''}</div>
@@ -857,30 +977,40 @@ function botReveal(){
   <button class="btn ${last?'green':'yellow'}" onclick="A.botHide()">🙈 ${last?t('hideLast'):t('hide')}</button>`);
 }
 function botChatHTML(B){
-  return B.msgs.map(m=>{const hj=B.humans.indexOf(m.who),me=hj>=0;
-    return `<div class="msg ${me?'me':''}"><div class="av">${me?HUMAN_AV[hj%HUMAN_AV.length]:BOT_AV[m.who%BOT_AV.length]}</div><div class="bub"><b>${esc(B.names[m.who])}</b>${esc(m.text)}</div></div>`;}).join('');
+  return B.msgs.map((m,k)=>{const hj=B.humans.indexOf(m.who),me=hj>=0,sp=B.speaking===m.who&&k===B.msgs.length-1;
+    return `<div class="msg ${me?'me':''}"><div class="av ${sp?'speak':''}">${me?HUMAN_AV[hj%HUMAN_AV.length]:BOT_AV[m.who%BOT_AV.length]}</div><div class="bub"><b>${esc(B.names[m.who])}</b>${esc(m.shown||m.text)}</div></div>`;}).join('');
 }
 function botChatView(kind){
   const B=S.B;if(!B)return;
   let extra='',bottom='';
   if(kind==='typing')extra=`<div class="msg"><div class="av">${BOT_AV[B.cur%BOT_AV.length]}</div><div class="bub typing"><b>${esc(B.names[B.cur])}</b><span></span><span></span><span></span></div></div>`;
-  if(kind==='input')bottom=`<div class="card center muted">🎤 <b style="color:var(--yellow)">${esc(B.names[B.cur])}</b> · ${t('yourTurn')}</div><div class="sendrow"><input type="text" id="cm" maxlength="90" placeholder="${esc(t('typeHere'))}" onkeydown="if(event.key==='Enter')A.say()"><button class="btn cyan" onclick="A.say()">➤</button></div><button class="btn ghost" onclick="A.skip()">${t('skipTurn')}</button>`;
+  if(kind==='input')bottom=`<div class="card center muted">🎤 <b style="color:var(--yellow)">${esc(B.names[B.cur])}</b> · ${t('yourTurn')}</div><button class="btn pink" id="micb" onclick="A.mic()">${t('micTap')}</button><div class="sendrow"><input type="text" id="cm" maxlength="120" placeholder="${esc(t('typeHere'))}" onkeydown="if(event.key==='Enter')A.say()"><button class="btn cyan" onclick="A.say()">➤</button></div><div class="row"><button class="btn ghost" onclick="A.said()">${t('saidAloud')}</button><button class="btn ghost" onclick="A.skip()">${t('skipTurn')}</button></div>`;
   if(kind==='vote'){const v=B.humans[B.vi];bottom=`<div class="card center"><div class="muted">${esc(B.names[v])}</div><h2>🗳 ${t('voteOnline')}</h2></div><div class="grid">${B.names.map((n,i)=>i===v?'':`<button class="pbtn" onclick="A.botVote(${i})">${esc(n)}</button>`).join('')}</div>`;}
   view(`<div class="top"><button class="chip" onclick="A.home()">← ${t('leave')}</button><span class="chip on">${t('roundN',{a:B.round,b:S.bot.rounds})}</span></div><div class="chat">${botChatHTML(B)}${extra}</div>${bottom}`);
   window.scrollTo(0,document.body.scrollHeight);
-  if(kind==='input'){try{const el=document.getElementById('cm');el&&el.focus();}catch(e){}}
+}
+function botIntro(){
+  const B=S.B,tk=B.token,f=B.r.first,hum=B.humans.includes(f),hi=S.lang==='hi';
+  const txt=hi?`खेल शुरू! ${B.names[f]}, ${hum?'आप':'तुम'} पहले बोलो।`:`Game shuru! ${B.names[f]}, ${hum?'aap':'tum'} pehle bolo.`;
+  B.phase='intro';
+  view(`<div class="stage"><div class="spot"></div><div class="emoji pop" style="z-index:2">🎬</div><div class="banner" style="z-index:2">${esc(txt)}</div></div>`);
+  speak(txt,7,()=>{if(S.B!==B||B.token!==tk)return;botNext();});
 }
 function botNext(){
   const B=S.B;if(!B)return;const tk=B.token;
   if(B.step>=B.turns.length){botAccuse();return;}
-  const cur=B.turns[B.step];B.cur=cur;B.round=Math.floor(B.step/B.names.length)+1;B.phase='chat';
+  const cur=B.turns[B.step];B.cur=cur;B.round=Math.floor(B.step/B.names.length)+1;B.phase='chat';B.speaking=-1;
   if(B.humans.includes(cur)){botChatView('input');return;}
   botChatView('typing');
+  const prev=B.msgs.length?B.msgs[B.msgs.length-1].who:-1,nxt=B.turns[B.step+1];
+  const core=botLine({lang:S.lang,isImp:B.r.imps.includes(cur),entry:B.entry,clue:clueText(B.entry),msgs:B.msgs,me:cur,round:B.round,used:B.used,diff:S.bot.diff},Math.random);
+  const full=botTurnText(core,{lang:S.lang,prevName:prev>=0&&prev!==cur?B.names[prev]:'',nextName:nxt!==undefined?B.names[nxt]:'',nextHuman:nxt!==undefined&&B.humans.includes(nxt),isLast:nxt===undefined},Math.random);
   setTimeout(()=>{
     if(S.B!==B||B.token!==tk)return;
-    const text=botLine({lang:S.lang,isImp:B.r.imps.includes(cur),entry:B.entry,clue:clueText(B.entry),msgs:B.msgs,me:cur,round:B.round,used:B.used,diff:S.bot.diff},Math.random);
-    B.msgs.push({who:cur,text});B.step++;beep(520,.05);botNext();
-  },botDelay());
+    B.msgs.push({who:cur,text:core,shown:full});B.step++;B.speaking=cur;beep(520,.05);
+    botChatView('none');
+    speak(full,cur,()=>{if(S.B!==B||B.token!==tk)return;B.speaking=-1;setTimeout(()=>{if(S.B===B&&B.token===tk)botNext();},S.fast?5:450);});
+  },S.fast?5:paceMs(full.length,S.bot.speed,Math.random));
 }
 function botAccuse(){
   const B=S.B,tk=B.token;B.phase='accuse';B.round=S.bot.rounds;
@@ -891,7 +1021,7 @@ function botAccuse(){
     if(S.B!==B||B.token!==tk)return;
     if(k>=speakers.length){botVoteStart();return;}
     const b=speakers[k++];B.cur=b;botChatView('typing');
-    setTimeout(()=>{if(S.B!==B||B.token!==tk)return;B.msgs.push({who:b,text:botAccuseText(S.lang,B.names[B.botVotes[b]],Math.random)});one();},botDelay());
+    setTimeout(()=>{if(S.B!==B||B.token!==tk)return;const tx=botAccuseText(S.lang,B.names[B.botVotes[b]],Math.random);B.msgs.push({who:b,text:tx});B.speaking=b;botChatView('none');speak(tx,b,()=>{if(S.B!==B||B.token!==tk)return;B.speaking=-1;setTimeout(one,S.fast?5:350);});},S.fast?5:paceMs(40,S.bot.speed,Math.random));
   };
   one();
 }
@@ -935,7 +1065,7 @@ function botVoteDone(i){
 /* ============ ACTIONS ============ */
 const A={
   go(m){if(m==='offline')offlineSetup();else if(m==='bots')botSetup();else onlineHome();},
-  home(){S.B=null;netClose();home();},
+  home(){S.B=null;stopMic();try{speechSynthesis.cancel();}catch(e){}if(RV){RV.fin=true;RV=null;}netClose();home();},
   how(){S.howOpen=!S.howOpen;home();},
   toggleSound(){S.sound=!S.sound;save();home();},
   setLang(l){S.lang=l;save();const sc=S.screen;
@@ -970,14 +1100,19 @@ const A={
   bn(d){const l=botLim();S.bot.n=Math.min(l.max,Math.max(l.min,S.bot.n+d));save();botSetup();},
   brounds(n){S.bot.rounds=n;save();botSetup();},
   diff(d){S.bot.diff=d;save();botSetup();},
+  speed(d){S.bot.speed=d;save();botSetup();},
+  voiceTog(){S.voice=!S.voice;save();botSetup();},
+  mic(){if(S.listening){stopMic();micUI();}else micStart();},
+  said(){const B=S.B;if(!B||B.phase!=='chat'||!B.humans.includes(B.cur))return;stopMic();B.msgs.push({who:B.cur,text:'🗣️',skip:true});B.step++;botNext();},
+  skipReveal(){finishReveal();},
   startBots,
   botShow(){S.B.shown=true;botReveal();},
-  botHide(){const B=S.B;B.ri++;B.shown=B.humans.length===1;if(B.ri>=B.humans.length)botNext();else botReveal();},
+  botHide(){const B=S.B;B.ri++;B.shown=B.humans.length===1;if(B.ri>=B.humans.length)botIntro();else botReveal();},
   botVoteShow(){S.B.vshown=true;botVotePrompt();},
   botGuessGo(){if(S._gstart)S._gstart();},
   say(txt){const B=S.B;if(!B||B.phase!=='chat'||!B.humans.includes(B.cur))return;
     let v=txt;if(v===undefined){const el=document.getElementById('cm');v=el?el.value:'';}
-    v=String(v||'').trim().slice(0,90);if(!v){toast(t('typeHere'));return;}
+    stopMic();v=String(v||'').trim().slice(0,120);if(!v){toast(t('typeHere'));return;}
     B.msgs.push({who:B.cur,text:v});B.step++;buzz(15);botNext();},
   skip(){const B=S.B;if(!B||B.phase!=='chat'||!B.humans.includes(B.cur))return;B.msgs.push({who:B.cur,text:'…'});B.step++;botNext();},
   botVote(i){botVoteDone(i);}
@@ -988,6 +1123,7 @@ function refreshSettings(){
   window.scrollTo(0,sy);
 }
 window.A=A;
+try{document.body.insertAdjacentHTML('afterbegin','<div class="bgfx"><i></i><i></i><i></i></div>');}catch(e){}
 home();
 try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 </script>
